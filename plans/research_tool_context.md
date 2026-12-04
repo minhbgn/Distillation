@@ -1,0 +1,33 @@
+# Portable research context for adaptive VLM compression
+
+Updated **2026-11-24 (Asia/Singapore)**. Paste this brief into a research tool, then add one specific question or a prompt from the [full masterplan](4_adaptive_compression_masterplan.md). Treat it as project context rather than a claim that all proposed work has been completed.
+
+## Project objective
+
+I am doing an FYP on efficient vision-language models. My eventual goal is an automatic algorithm that chooses compression methods, budgets and layer schedules from task/prompt/input features and hardware resource constraints. Candidate methods include visual-token pruning/merging, resizing, quantization and eventually structured model pruning. QAT and knowledge distillation are offline adaptation methods used to build candidate models. The system should reduce measured memory and/or inference time while meeting declared quality guardrails. The first adaptive prototype will choose among a small supported action library on Qwen3-VL with fixed W4 weights; broader runtime precision changes are an extension.
+
+## Current evidence
+
+We adapted GRACE methods on **Qwen3-VL, 8B teacher and 2B student**, using LoRA and local evaluation. The selected initialization is the authors' released BF16 **SFT** checkpoint. Its `GRACE-BF16` name does not mean it was distilled. Our main control is **CE-only LoRA-QAT W4**, without GDKD/RCKA; matched GRACE comparisons add those distillation losses. In the completed 576-cap study, local seven-suite means were QAT W4/W8 **75.77/77.37** and GRACE **74.56/74.86**. These constrained single-training-seed results do not establish that KD is generally ineffective. Strict paper-level numerical reproduction is not established.
+
+The saved training recipe uses 32,768 examples, batch 128, 256 updates, seed 42, a 4,096-total-token training cap and at most 576 merged visual tokens per image. Actual counts vary. Shared hardware is four A100 **40GB** GPUs; earlier adaptation used two.
+
+A separate frozen-W4 inference sweep tested resizing, uniform selection and contiguous-bin averaging at nominal 50%, 25% and 10% retention. The **November 16 report records 104/120 QAT configurations**: all seven image suites, TempCompass, VideoMME short/medium and Video-MMMU perception complete, with comprehension/adaptation partial. This is a dated snapshot. Matched vanilla/BF16 sweeps are incomplete, so it does not establish an INT4-versus-BF16 advantage.
+
+Method rankings vary with task and budget. Merge leads five image suites at nominal 50%; resizing leads all seven at 25%/10%. TempCompass tolerates uniform-25% well, whereas VideoMME degrades more with aggressive uniform/merge. Some historical video timings mix scheduling conditions; controlled measurements are needed. These observations motivate adaptive selection but do not demonstrate a successful router.
+
+The runtime stores packed INT4 weights with W4A16 tile dequantization. Activations and KV cache remain floating point. Current uniform/merge compact before decoder layer 0. Qwen3-VL integration must preserve text/special tokens, original multimodal positions, DeepStack visual streams and layer caches. Video uses 2 fps/full-duration coverage, an adaptive spatial policy with a 131,072 operational token cap and 512-token prefill chunks. A global late-layer selector cannot silently become a chunk-local approximation.
+
+## Planned research sequence
+
+1. Learn LightCompress/LLMC+ through a bounded token-only reproduction. On November 24 the user selected **Qwen2.5-VL-7B**, replacing the LLaVA proposal: **LLMC+ v2, Section 3.3, Table 5's bottom model block** ([PDF page 5](../2508.09981v2.pdf#page=5)), with individual benchmark references in **Appendix C, Table 17** ([PDF page 16](../2508.09981v2.pdf#page=16)). Baseline plus FastV/DART at nominal 33.3%/22.2%/11.1% retention across seven suites gives **49 cells**, staged as 21 then 28. Use variable actual visual counts and the paper-compatible image policy; reserve our 576 cap for the later Qwen3-VL study. [Source preparation](../reproduction/llmc_token_only/reports/upstream_provenance.md) uses latest verified upstream `main`, pinned to `86f564ddb1d6548b228c67a10509a4ed7264345c`, with rebased evaluator/processor fixes and refreshed source hashes. The original v1.5.0 audit is preserved as a checksummed historical reference. Neither revision establishes the exact author experiment identity. Environment setup and evaluation remain pending in the [updated README](../reproduction/README_LLMC_TOKEN_ONLY_REPRODUCTION.md). Qwen2.5-VL is the published reference; Qwen3-VL-2B remains the integration target.
+2. Port one validated selector onto the frozen packed QAT W4 model, starting with images and no-op parity. Compare against resizing/uniform/merge at actual counts and measured cost.
+3. Compare sequential composition against **joint CE-only QAT** from the same BF16 SFT initialization, matching data exposure and training scope. Then test motivated KD strategies, such as gated-logit versus relational losses, against matched CE controls to learn when distillation helps the compressed student.
+4. Build a small task/input-aware policy and then consider layer schedules. Compare with the best fixed recipe, a task-aware lookup if metadata is legitimately available, and a nondeployable offline oracle restricted to tested actions.
+5. Confirm on held-out inputs/tasks, account for policy overhead and report failures. Extend compression families only when the evidence and budget justify it.
+
+## What I need from you
+
+Help resolve the specific research decision in my next question. Find close prior work and negative findings; explain implementable methods and fair comparisons. Separate **paper claims, our local findings and hypotheses**. Give identifiers, exact paper versions and original-source locations for important numbers or mechanisms. Mark missing full text/settings as unknown. Verify critical table cells and footnotes before using them. Automatic compression already has prior work; do not claim novelty without a close comparison. Ground-truth answers and benchmark names are unavailable to the deployed router. Use held-out confirmation and account for feature extraction, selection, model switching and total training/search cost.
+
+Useful starting references: [LLMC+ v2](https://arxiv.org/html/2508.09981v2), [LightCompress](https://github.com/ModelTC/LightCompress), [GRACE](https://arxiv.org/abs/2601.22709). Local experiment results above are repository findings, not numbers from those papers. End with verified evidence, unresolved questions and the next experiment that would change a decision.

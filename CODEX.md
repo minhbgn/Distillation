@@ -1,5 +1,17 @@
 # Codex Project Guide — LLM-Distillation FYP
 
+## BF16 checkpoint provenance — corrected 2026-10-05
+
+The authors' [Training → BF16 SFT baseline](reproduction/GRACE/README.md#1-bf16-sft-baseline) explicitly identifies `finetune_qwen3vl_2b_bf16.slurm` as the source of the released `Qwen3-VL-2B-GRACE-BF16` checkpoint. That launcher calls the ordinary SFT trainer. Treat the release as **BF16 SFT, without GDKD/RCKA**, regardless of the GRACE project name or generic model-card wording.
+
+- Current QAT branch: vanilla 2B → authors' SFT → CE-only LoRA-QAT, with no distillation in these adaptation stages.
+- Current GRACE branch: the same SFT initialization → LoRA-QAT + GDKD + RCKA.
+- The released SFT checkpoint differs from our earlier local vanilla-initialized `sft_2b` checkpoint. Do not substitute one for the other.
+- A BF16 KD-only configuration is a separate possible method, not the documented source of this release.
+- The current evidence favors QAT over matched GRACE on the reported mean. Do not qualify this by claiming the QAT initialization was already distilled. The cost of the preceding SFT stage still belongs in end-to-end cost accounting.
+
+This corrects earlier interpretations of the checkpoint name as inherited distillation. Preserve upstream source/provenance snapshots; correct our analytical notes instead.
+
 ## Purpose and current state
 
 This is an NTU FYP on **training-based compression of vision-language models (VLMs)**. The intended research arc is:
@@ -8,30 +20,24 @@ This is an NTU FYP on **training-based compression of vision-language models (VL
 2. Reproduce one strong, publicly released baseline.
 3. Analyze its weaknesses and extend it with adaptive compression **during** distillation.
 
-The repository is presently a **planning, literature-review, and experiment-record workspace**. It does not yet contain a cloned GRACE codebase, environment files, datasets, checkpoints, or experiment outputs. Do not assume a standard Python package structure exists yet.
+The repository contains planning and literature notes plus the cloned GRACE codebase, environments, datasets, checkpoints and experiment outputs under `reproduction/GRACE/`. Current status and the approved LLMC+/QAT study are in [plans/todo_plan.md](plans/todo_plan.md).
 
 ## Non-negotiable project decisions
 
 - **Selected baseline:** GRACE — *Gated Relational Alignment via Confidence-based Distillation for Efficient VLMs* (ICML 2026).
 - **Selection date/rationale:** 2026-08-20, following a discussion with the PhD candidate advisor; details are in `meetings/2026-08-20.md`.
-- **Target reproduction:** primarily Qwen2-VL 7B → Qwen2-VL 2B, with GRACE's BF16 KD and INT4 KD+QAT paths. The GRACE repo also has Qwen3-VL 8B → 2B support.
+- **Current experimental backbone:** Qwen3-VL 8B teacher → 2B student; latest QAT/GRACE runs initialize from the authors' released BF16 SFT checkpoint. Earlier Qwen2-VL plans are historical.
 - **Available hardware:** 4×A100 with 40GB each (primary) and 1×V100 with 32GB (secondary/debugging). Paper-scale configurations using 8–16 large GPUs cannot be assumed to run unchanged.
-- **Methodological constraint:** focus on reproducing GRACE well before broadening the literature survey or implementing a new compression method. LLMC+'s training-free methods are future integration work, not the current baseline task.
+- **Current direction (revised by user 2026-10-12):** keep the completed 576-cap / 4,096-total-token recipe; learn LLMC+, reproduce a token-only slice, compose with QAT W4, then compare sequential pruning with joint CE-only QAT. Expand useful results or investigate alternative pruning/sparse attention after bounded failure analysis. QAT W8 is the quality reference; new GRACE/KD training and further image expansion are conditional. See [the approved proposal](plans/3_llmc_grace_proposal.md).
 - **Success expectation:** hardware adaptations may prevent exact paper numbers; first aim for stable completion, coherent outputs, and comparable relative trends.
 
 ## Current priority
 
-Phase 1 (baseline selection) is complete. Phase 2 is active: **GRACE deep analysis, codebase mapping, local environment setup, and a one-step smoke test**.
+Constrained GRACE/QAT experiments are complete on **two A100 40GB GPUs**. Use the dated current-focus section of [plans/todo_plan.md](plans/todo_plan.md), rather than historical checklists. The selected baseline is `released_bf16_init_32k_b128_p589824_t4096_seed42`: maximum 589,824 pixels (576 merged visual tokens), minimum 4,096 pixels, 4,096 total training tokens, 32,768 saved examples, batch 128, 256 updates, seed 42. The experiment directory was previously named `..._t2048_seed42`; use the current `t4096` path for navigation without rewriting archived provenance.
 
-Before starting an abbreviated or full run, establish:
+All four training runs and 28/28 latest local evaluation pairs are complete and CPU-audited. QAT W4/W8 means are **75.77/77.37**, GRACE **74.56/74.86**, with GRACE−QAT **−1.22/−2.51 pp**. Average visual count is **254.64**, maximum total length **2,209**; one example was replaced and 99 positions changed relative to the old subset. QAT costs about 1.96 elapsed hours and 9.55 GiB peak reserved per GPU; its time rose 1.2–2.0% and reserved memory 12.7% versus old controls. GRACE costs about 2.50 hours and 27.13 GiB. These are training measurements, not inference speedups.
 
-- a mapped GRACE codebase (paper equations → modules/training loop),
-- a local 4-GPU DeepSpeed setup,
-- model/data paths and storage feasibility,
-- a one-step run with non-zero CE, GDKD, and RCKA losses, and
-- recorded GPU memory use and configuration choices.
-
-For the authoritative checklists, use `plans/todo_plan.md` sections 2.1–2.4. For the detailed technical procedure, use `plans/2_reproduction_plan.md`.
+The user chose QAT W4 for the first LLMC+ integration study, with QAT W8 as the quality reference. Reuse completed controls when the verified computation/protocol is unchanged. The required joint study is unpruned/sequential QAT versus joint CE-only QAT; new GRACE training is optional. Historical MMBench bookkeeping recovery and old-report configuration cleanup are removed from active prerequisites by explicit user request; historical scores pass audit, while their missing markers remain recorded. Keep native/export and effective-update checks relevant to joint-training interpretation; defer teacher/controller checks unless returning to KD. Do not rerun completed work, expand the image cap by default, or claim the shared SFT initialization was distilled. No LLMC+ implementation or workloads have been launched by the planning revision.
 
 ## Repository map
 
@@ -59,7 +65,7 @@ GRACE uses three KD components plus optional quantization-aware training (QAT):
 - **Path A — KD only:** BF16 student with `L_total = L_CE + β·L_GDKD + ω·L_RCKA`.
 - **Path B — KD + QAT:** adds group-wise LSQ fake quantization (INT4/INT8); quantizes LLM linear layers while the vision encoder and LM head stay BF16 (projector is trained in BF16).
 
-The expected external GRACE repository has its main Qwen training code under `qwen-vl-finetune/qwenvl/train/`, notably `train_qwen_grace.py`, `grace_modules.py`, and `qat_modules.py`. Confirm this against the cloned revision before editing—this workspace does not yet vendor that repo.
+The cloned GRACE repository has its main Qwen training code under `reproduction/GRACE/qwen-vl-finetune/qwenvl/train/`, notably `train_qwen_grace.py`, `grace_modules.py`, and `qat_modules.py`. The BF16 SFT launcher calls `train_qwen.py`; the KD-only path above must not be confused with the released SFT baseline.
 
 ## Working conventions
 
@@ -68,11 +74,11 @@ The expected external GRACE repository has its main Qwen training code under `qw
 - Use dated filenames for new meeting notes and stable, descriptive filenames for literature notes.
 - Record hardware adaptations precisely: GPU count/VRAM, precision, DeepSpeed ZeRO stage, per-device batch size, gradient accumulation, sequence/image-token settings, checkpointing/offload choices, dataset subset, seed, and observed peak memory.
 - Do not silently overwrite research records. Prefer additive updates and document changed assumptions.
+- Evaluation code is organized under `reproduction/GRACE/evaluation/{runners,workers,protocols,audits,data_tools}`; start at [the documentation index](reproduction/GRACE/evaluation/docs/README.md). Keep new READMEs in `evaluation/docs/`. The pre-layout sources are snapshotted in `evaluation/provenance/layout_20261017/`; retain old experiment hashes and use fresh output directories when source provenance changes.
 - The worktree already includes intentional uncommitted documentation additions and a deletion of the old root `initialization_plan.md`; preserve unrelated changes. The current canonical initialization plan is `plans/1_initialization_plan.md`.
 
 ## Useful next actions
 
-1. Clone/audit GRACE outside this repository or in a clearly named subdirectory, then map actual files to the plan.
-2. Prepare a minimal 4×A100 40GB configuration (start with gradient checkpointing, per-GPU batch size 1, and appropriate DeepSpeed; escalate to ZeRO-3/offloading only if required).
-3. Run and document a one-step smoke test before downloading/running a full training workload.
-4. Update `plans/todo_plan.md`, `plans/have_done.md`, and `experiments/log.md` with evidence as each milestone is reached.
+**Next evaluation session — user reminder, 2026-10-25:** revisit the [next-session evaluation follow-up](plans/todo_plan.md#next-session-evaluation-follow-up--user-request-2026-10-25). The user wants to try a **720 × 720 video-resolution configuration** (their wording: “720p (720px 720px)”) and to **streamline the image/video evaluators around lmms-eval**, replacing duplicated evaluation plumbing with a clean shared entry point. Resolve square-versus-standard-720p geometry and patch-grid alignment before implementation. Preserve the current 256 px / 2 fps baseline, VideoMME long-question exclusion, validated completion/resume behavior and historical artifacts. Validate harness parity and higher-resolution feasibility as separate changes. This update records the plan; resolution changes, migration and GPU jobs remain pending.
+
+Follow [the current-focus checklist](plans/todo_plan.md): learn LightCompress and reproduce the selected token-only slice, validate inference-only composition on the frozen QAT W4/576-cap control, then run the focused sequential-versus-joint QAT comparison. Analyze measured quality and resource use before broadening successful findings or considering alternative pruning/sparse attention. Preserve the existing native evaluation policy, historical results and shared SFT initialization. A planning update alone does not launch workloads.

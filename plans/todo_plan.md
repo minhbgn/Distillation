@@ -1,9 +1,10 @@
 # FYP To-Do Plan
 
 **Created:** 2026-08-14 (Week 1)
-**Last updated:** 2026-08-21 (Week 2)
+**Last updated:** 2026-11-24
 **Selected baseline:** GRACE (ICML 2026) — decision made 2026-08-20 after PhD candidate discussion
-**References:** `1_initialization_plan.md`, `2_reproduction_plan.md`, `have_done.md`
+**Current experimental control:** completed **576-cap / 4,096-total-token CE-only QAT W4**, initialized from the released BF16 SFT checkpoint (`GRACE-BF16`); QAT W8 is the quality reference. Existing GRACE checkpoints are secondary comparisons; new KD training is conditional.
+**References:** `1_initialization_plan.md`, `2_reproduction_plan.md`, `have_done.md`, [approved proposal](3_llmc_grace_proposal.md), [reading guide](llmc_qat_reading_guide.md)
 
 ---
 
@@ -12,6 +13,130 @@
 - [~] In progress
 - [x] Done
 - [!] Blocked (see notes)
+
+---
+
+## Current focus — revised by user request 2026-10-12
+
+The adopted sequence is **keep the completed 576-cap configuration → learn LLMC+ and reproduce a token-only slice → incorporate a selected reducer with QAT W4 at inference → test joint CE-only QAT → analyze and branch on the results**. Positive results lead to deeper analysis and confirmation; mixed or negative results lead to a bounded diagnosis and, if needed, alternative pruning or sparse attention. The original four-arm joint-training requirement is superseded by the focused QAT comparison; new GRACE training is optional. Further image-budget expansion is deferred.
+
+This update changes the plan, not the completed experiments. It does not launch installations or GPU jobs. The historical MMBench-bookkeeping and configuration-cleanup tasks are removed from active prerequisites as requested; their report limitations remain archived. Future compute allocation and numerical quality/resource thresholds remain to be specified before execution.
+
+Earlier week-based checklists and dated sections below are historical. Their pending statuses do not override the evidence and priorities here. Full original-scale GRACE retraining is not a prerequisite for this approved sequence. Detailed rationale and hypotheses: [approved proposal](3_llmc_grace_proposal.md).
+
+### Completed evidence and interpretation
+
+- [x] Complete initial and larger-input matched SFT/QAT/GRACE pilots on two A100 40GB GPUs: [first report](../reproduction/GRACE/experiments/constrained_32k_seed42/experiment_report.md), [second report](../reproduction/GRACE/experiments/constrained_32k_b128_p100352_t2048_seed42/experiment_report.md).
+- [x] Complete released-BF16-initialized W4/W8 QAT and GRACE runs and historical seven-suite evaluation: [training report](../reproduction/GRACE/experiments/released_bf16_init_32k_b128_p100352_t2048_seed42/experiment_report.md).
+- [x] Complete the four-suite pinned lmms-eval comparison: [harness report](../reproduction/GRACE/experiments/released_bf16_init_32k_b128_p100352_t2048_seed42/lmms_evaluation.md). This round does not supply the remaining three suites.
+- [x] Complete 35/35 native reference-replay pairs and diagnose discrepancies: [diagnosis](../reproduction/GRACE/experiments/released_bf16_init_32k_b128_p100352_t2048_seed42/re_evaluation/diagnosis/diagnosis_report.md). The paper-agreement gate remains blocked; strict reproduction is not established.
+- [x] Complete fresh local inference for nine models × seven suites and review the saved-score audit: [latest report](../reproduction/GRACE/experiments/reproduction_eval_only/experiment_report.md). Formal MMBench completion bookkeeping remains pending.
+- [x] Review all experiment reports and approve the next-stage design and staged reading guide.
+
+The historical 98-token-control GRACE−QAT means are −1.16 pp at W4 and −2.20 pp at W8, with large MMStar regressions and measured gains on HallusionBench, ScienceQA and SEED. These are single-training-seed findings. Both methods start from the released BF16 SFT checkpoint, as specified in the [authors' training README](../reproduction/GRACE/README.md#1-bf16-sft-baseline). The contrast is SFT → CE-only QAT (no distillation) versus SFT → GRACE (QAT + GDKD/RCKA); the shared initialization is not a prior KD stage. Approximately 2.39 elapsed hours on two GPUs is 4.78 GPU-hours, excluding evaluation and the preceding SFT stage. Floating-point research exports do not establish packed low-bit deployment savings.
+
+### Completed larger-budget controls and selected configuration
+
+- [x] Create an isolated [576-token-ceiling experiment](../reproduction/GRACE/experiments/released_bf16_init_32k_b128_p589824_t4096_seed42/README.md), preserving the released SFT initialization, W4/W8 QAT/GRACE arms, batch 128, 256 updates and 2,048 total tokens. Change maximum image area from 100,352 to 589,824 pixels.
+- [x] Validate the maximum-token training/export memory path on two free A100s; document measured limits in the experiment's memory report. All four three-update checks passed at 576 visual / 2,048 total tokens; see the memory report for measured peaks and diagnostic-versus-production settings. Bounded diagnostic runs are separate from production training.
+- [x] Connect the new exports to the latest seven-suite `local_native_greedy256_v1` evaluation in a fresh output tree; fix MMBench JSON histogram-key validation with regression coverage. Recovery of historical completion artifacts remains separate.
+- [x] User increased the total sequence limit to **4,096** before production preparation. Added `run_memory_checks.sh`; all four 576-visual/4,096-total-token training/export checks passed (GRACE W4/W8: **31.89 GiB**, QAT W4/W8: **13.08 GiB** peak reserved per GPU). Diagnostic accumulation=2, RCKA warmup=1; production stays 64/25. Prior 2,048-token evidence is archived. The subsequent production runs and evaluation are now complete; production measurements are in the completed report.
+- [x] Prepare/audit the shared 32,768-example subset: 32,767 identities shared with the old subset, one replacement, no changed conversations among common records, 99 positions changed. Mean visual count 254.64, median 260, maximum 576; total maximum 2,209, with only one example above 2,048.
+- [x] Complete all four W4/W8 QAT/GRACE runs (256 updates each) and 28/28 latest local evaluation pairs. Compile the [comprehensive comparison and supervisor summary](../reproduction/GRACE/experiments/released_bf16_init_32k_b128_p589824_t4096_seed42/experiment_report.md): means QAT W4/W8 **75.77/77.37**, GRACE **74.56/74.86**; all improve versus old controls, but GRACE trails matched QAT by **1.22/2.51 pp**. Total adaptation launch cost **17.87 GPU-hours**; no token pruning yet.
+- [x] Adopt the completed 576-cap / 4,096-total-token recipe as the next-study baseline: QAT W4 primary, QAT W8 quality reference, existing GRACE secondary. Preserve the saved manifest/order, batch 128, 256 updates and seed 42. Keep MMStar regressions visible in analysis; new KD diagnostics are conditional.
+
+The selected native processor bounds are **4,096 / 589,824 pixels**. The ceiling is not a fixed 576-token input or proof of redundancy. Keep the processor fixed within each retention sweep and measure evaluation token distributions separately. QAT took about **1.96 hours on two A100s**, using **9.55 GiB peak reserved per GPU**: time increased **1.2–2.0%**, memory **12.7%** versus the old controls. These are training measurements, not measured inference savings.
+
+### Video evaluation — user request 2026-10-17
+
+- [x] Reorganize shared evaluation code by role and centralize project READMEs under `evaluation/docs/`. Preserve a checksummed source snapshot, update imports/launchers/documentation links, and retain historical experiment manifests/results. The video runner uses v2 outputs; the current image launcher uses `local_development_layout2/`. All 50 CPU regression tests passed. [Tool index and migration policy](../reproduction/GRACE/evaluation/docs/README.md).
+
+- [x] Implement evaluation only for all ten checkpoints on local TempCompass, Video-MME and all three Video-MMMU sets. User subsequently selected **one default for every suite: 2 fps / 256 px longest side**, including TempCompass. No maximum frame count, fixed per-video token cap or tokenizer truncation. Higher resolutions use an explicit `--longest-side`; `0` explicitly selects source resolution. One `run --gpu N` command selects all 50 pairs. [Guide](../reproduction/GRACE/evaluation/docs/README_video_evaluation.md).
+- [x] Validate source/checkpoint coverage, six focused tests and one-question GPU smoke runs for all ten checkpoints on one A100 40GB. Exact input hashes match across models. A separate LoRA-GRACE W4 10,997-token inference check passed beyond the saved 4,096-token training setting. No training launched. [Evidence](../reproduction/GRACE/experiments/released_bf16_init_32k_b128_p589824_t4096_seed42/reports/video_evaluation_validation.json).
+- [x] Audit the full available input populations on CPU: TempCompass mean 2,875.36 visual tokens, maximum 10,752, all 1,580 fit context.
+- [x] Preserve the historical source-resolution Video-MMMU audit (261/300 overflow per set). The newly selected 256 px default projects zero context overflows; historical manifests remain unchanged.
+- [x] Verify the completed/extracted Video-MME inventory: all 900 referenced videos and 2,700 questions are present; CPU checkpoint validation passed for all ten models. Updated guides and explicit `--suites videomme` commands with a fresh output base. The former 253-video gap is resolved.
+- [x] Preserve the completed-data source-resolution Video-MME audit (1,623/2,700 overflows, zero first-frame/metadata probe errors). At the new 256 px default, projections across all 5,180 questions show zero context overflows, with maximum input 152,914 tokens. [Source audit](../reproduction/GRACE/experiments/released_bf16_init_32k_b128_p589824_t4096_seed42/reports/videomme_input_audit_20261017.json), [resolution projections](../reproduction/GRACE/experiments/released_bf16_init_32k_b128_p589824_t4096_seed42/reports/video_resolution_feasibility_20261017.json).
+- [ ] Validate worst-case vanilla-8B GPU memory, then run the full five-task / ten-model matrix at the shared 256 px default. Current GPU evidence is historical smoke validation only.
+
+### Next-session evaluation follow-up — user request 2026-10-25
+
+Start the next evaluation session with these two requested follow-ups: **try a higher-resolution video configuration targeting 720 × 720 pixels**, and **consolidate the image/video evaluation code around lmms-eval**. This is a planning reminder; it does not change the current 256 px configuration or launch workloads. The approved LLMC+/QAT research plan remains in place.
+
+- [ ] **720 × 720 video trial:** define the requested geometry explicitly. The user called this “720p (720px 720px)”; retain the square target as the recorded request and distinguish it from conventional 1280 × 720 video. Decide how aspect ratio and padding are handled, and record the actual dimensions after the processor's 32-pixel grid alignment rather than assuming a `720` setting produces exactly 720 × 720.
+- [ ] Keep 2 fps, temporal patching and the current suite populations fixed for the resolution comparison, including the exclusion of VideoMME's 900 long questions. Recompute full-population visual/text token and native-context estimates on CPU, then check representative and largest inputs for GPU memory before expanding the run. Higher resolution is a separate protocol/output directory; retain the existing 256 px results as the baseline.
+- [ ] Compare the 256 px and higher-resolution profiles using accuracy, visual tokens per sampled frame and per question, text-input tokens including timestamps, peak memory and elapsed time. Image/video token-count comparisons must state their different spatial and temporal policies. Use the [master suite table](../reproduction/GRACE/experiments/released_bf16_init_32k_b128_p589824_t4096_seed42/reports/master_suite_tokens.md) and [latest completed/partial video audit](../reproduction/GRACE/experiments/released_bf16_init_32k_b128_p589824_t4096_seed42/reports/video_token_rates_20261023.md) as the starting evidence.
+- [ ] **lmms-eval consolidation:** inventory the existing pinned harness, model adapter and available image/video tasks, then choose and pin the migration target. Reuse lmms-eval's task definitions, dataset loading, prompt construction, evaluation and result aggregation where compatible. Aim for one clear evaluation entry point and shared configuration for suites, models, GPU, resolution and population selection, reducing duplicated wrappers and bespoke evaluator code.
+- [ ] Validate the harness migration against a bounded sample of the existing 256 px protocol first: compare question IDs/splits, prompts, frame selection, processed grids, input-token counts, scoring/metrics and saved outputs. Document intentional differences instead of silently adopting harness defaults. Preserve useful recovery and audit behavior: skip certified completions, resume validated predictions, record failures, and retain source/model/protocol provenance and token accounting.
+- [ ] After the shared lmms-eval path is validated, retire redundant active code and update commands/documentation while keeping frozen historical implementations and results reproducible. Keep the harness migration and the 720 × 720 resolution change separately identifiable in reports.
+
+### 1. Complete bounded integration checks alongside toolkit learning
+
+- [ ] Compare the native QAT W4 checkpoint and merged/baked export on fixed development inputs; measure logits, CE and predictions so sequential and joint comparisons use the same verified computation.
+- [ ] Verify full-tensor scale/merger updates and optimizer state before interpreting joint-QAT compensation. If a correction changes computation, create matched corrected controls separately and preserve the completed baseline.
+- [ ] **Only if returning to KD:** extend export checks to GRACE and inspect CE/GDKD/RCKA gradients, beta saturation and teacher suitability before selecting one loss diagnostic.
+
+LLMC+ learning/reproduction and inference-only composition can proceed independently of native training checks. Historical bookkeeping recovery and documentation cleanup are no longer active prerequisites; KD diagnostics do not block CE-only QAT.
+
+### 2. Learn LLMC+ and reproduce a selected token-only slice
+
+**2026-11-24 decision:** use Qwen2.5-VL-7B as the published reference before porting to Qwen3-VL-2B, replacing the LLaVA proposal. Exact table/page locations and execution details are in [Step 1 of the reproduction plan](../reproduction/README_LLMC_TOKEN_ONLY_REPRODUCTION.md#1-agree-on-the-experiment-we-will-reproduce). Source/environment preparation and tiny CPU/A100 smoke validation are complete as of 2026-11-26; pretrained 7B smoke checks are also complete; dataset/scorer contracts and benchmark workloads remain pending.
+
+- [x] Inspect the user-supplied [LightCompress](https://github.com/ModelTC/LightCompress) clone and pin the working checkout to latest upstream `main` observed on 2026-11-24, **`86f564ddb1d6548b228c67a10509a4ed7264345c`**. Preserve the original v1.5.0 (`04eeca15ce0e89a95fc8548fa4d33ff2fefb54ba`) audit as a [frozen historical reference](../reproduction/llmc_token_only/historical/README.md). [History/config evidence](../reproduction/llmc_token_only/reports/upstream_provenance.md) establishes provenance; exact author experiment identity remains unconfirmed.
+- [x] Rebase/save/apply the same two-file Qwen2.5 evaluator/processor compatibility fixes and refresh the patch SHA256 plus all 372 active parent-tree source hashes. [Manifest](../reproduction/llmc_token_only/manifests/software.json). Source integrity, patch replay, historical-snapshot and CPU contract checks passed; core reducer algorithms/configs are unchanged and real inference remains untested.
+- [x] **2026-11-26:** Built and locked isolated **`conda activate llmc`** (Python 3.11.13, torch 2.6.0+cu124, Transformers 4.51.3, qwen-vl-utils 0.0.11, evaluator v0.3.5 at full Git commit; package metadata says 0.3.4). `pip check`, full LLMC/seven-suite utility imports, eight CPU and eight A100 BF16 eager/SDPA model/cache cases pass. Added a cache-safe FastV probe patch, compatible PyArrow pin and reproducible Decord metadata correction; excluded unused qtorch after an import-stack abort. Source/patch integrity and unchanged `grace` package lists verified. [Environment report, lock and rebuild instructions](../reproduction/llmc_token_only/reports/environment.md). The model follow-up is recorded below; dataset/scorer contracts and paper reproduction remain pending.
+- [x] **2026-11-26 model follow-up:** Staged and SHA-verified Qwen2.5-VL-7B-Instruct revision `cc594898137f460bfe9f0759e9844b3ce807cfb5` under `llmc_token_only/model/`; actual LLMC wrapper/evaluator use the same local checkpoint. Three A100 BF16 full-token generations pass (285/2014 evaluator visual tokens; 266 on the model input path), with exact CPU-grid agreement and 16.30 GiB peak allocated memory for these smoke cases. Saved pre-download cache/disk inventory, all model/tokenizer/processor/template identities, 66 processor cases and provisional 256–2048 evaluation policy. Exact author checkpoint/pixel settings remain unresolved as M1/P1; dataset/scorer contracts and benchmarks remain pending. [Model setup and evidence](../reproduction/llmc_token_only/model/README.md).
+- [ ] Learn the model/configuration/selector/evaluation path and write a local usage guide with full-token and reducer commands, configuration fields, output locations, insertion-layer numbering, and retained-versus-removed fractions.
+- [ ] Distinguish token reduction from the toolkit's quantization/calibration path; preserve our existing QAT weights and scales during later composition.
+- [ ] Freeze the reproduction manifest: LLMC+ v2, Qwen2.5-VL-7B checkpoint/processor and paper-compatible image limits, datasets, metrics, prompts, decoding, attention backend and exact pruning semantics. Resolve Qwen2.5-specific dependency/evaluator requirements in the isolated environment.
+- [ ] Survey GPU availability, profile batch-one representative/longest inputs and estimate evaluation GPU-hours before expanding. Repeat the availability survey before later GPU workloads.
+- [ ] Validate the variable-token Qwen2.5-VL-7B reference, then FastV and DART at nominal 33.3%, 22.2% and 11.1% retention: seven configurations targeting **Table 5's bottom model block** ([PDF page 5](../2508.09981v2.pdf#page=5)); individual references are in **Appendix C, Table 17** ([PDF page 16](../2508.09981v2.pdf#page=16)). Preserve the paper's fifth-layer placement after resolving hook numbering, and report actual K/N. Do not apply our later Qwen3-VL 576 cap to this reference.
+- [ ] Complete the **49-cell** selected reproduction: seven baseline cells plus both 33.3% configurations first (**21 cells**), then both 22.2% and 11.1% configurations (**28 more**). Re-estimate costs from Qwen2.5-VL pilot measurements; a 21-cell stopping point remains partial.
+- [ ] Evaluate GQA, MMBench EN, MME, POPE, TextVQA, VizWiz and ScienceQA with the paper's definitions. Label reduced coverage as partial reproduction; predeclare per-suite tolerances before observing results.
+- [ ] Record scores, actual tokens, latency and memory, plus bounded detail/multi-turn diagnostics. Explain the selected method before porting it to Qwen3-VL.
+
+### 3. Incorporate LLMC+ token reduction with the completed QAT W4 checkpoint
+
+- [ ] Recheck toolkit support at the pinned commit; map the reducer onto Qwen3-VL spatial merging, multimodal positions, masks, cache handling and DeepStack injection.
+- [ ] Verify retention **1.0** matches the original QAT W4 outputs within a declared numerical tolerance; preserve the existing quantized computation rather than substituting PTQ.
+- [ ] Screen one reducer at retained fractions **1.0, 0.75, 0.50 and 0.25**, with random or uniform spatial selection at matched counts. Choose the reducer/layer/budget on development data.
+- [ ] Keep the **576 visual ceiling / 4,096 training-token cap** and native processor fixed. Log actual before/after counts, selection overhead, vision/prefill/decode/end-to-end time and memory against the dense FlashAttention 2 baseline.
+- [ ] Confirm selected comparisons on all seven existing suites plus separate OCR/document diagnostics; preserve the existing seven-suite mean and evaluation policy.
+- [ ] Analyze inference-only viability before a full joint run. Use QAT W8 as the quality reference; BF16 and existing GRACE sweeps are optional targeted comparisons, not a required five-model matrix. Unequal native processor budgets do not isolate precision effects.
+
+### 4. Test sequential composition against joint CE-only QAT W4
+
+- [ ] Finalize falsifiable hypotheses, development/held-out splits, one reducer/layer/budget, quality-loss/task guardrails, a minimum useful measured resource gain and total GPU-hour allocation.
+- [ ] Validate causal selection without future-answer leakage, text/answer preservation, original positions/cache, finite losses, memory, scale/merger updates and export behavior.
+- [ ] Train B from the same released BF16 SFT initialization with matched saved data/order, seed, trainable scope, optimizer, batch 128 and 256 updates; reuse completed A if computation/protocol is unchanged. Any extra continuation training requires a matched continuation control.
+
+| Arm | Training tokens | Objective | Evaluation |
+| --- | --- | --- | --- |
+| A: completed QAT W4 | Full | CE-only QAT | Full and selected pruning budget |
+| B: joint QAT W4 + reducer | Pruned | CE-only QAT | Selected budget; full-token diagnostic |
+
+- [ ] Compare B versus inference-pruned A at the same retention budget for adaptation benefit; compare both with full-token A for the quality/resource trade-off. Equal updates establish equal exposure, not equal compute; report measured GPU-hours.
+- [ ] Add new GRACE arms only if a specific hypothesis motivates them after this study. Then validate teacher/student answer identity and retained-token RCKA correspondence and compare pruned GRACE directly with B.
+
+### 5. Analyze results and choose the next branch
+
+- [ ] Compile unpruned A, inference-pruned A, matched-count random/uniform selection and B in one report: task scores, seven-suite mean, separate detail/multi-turn diagnostics, actual token distributions, latency components and peak memory.
+- [ ] Preserve MMStar categories and HallusionBench grouped metrics; stratify by original visual count and text length. Use grouped paired evaluation uncertainty and distinguish it from training-seed variation.
+- [ ] **If the quality/resource trade-off improves:** expand analysis and held-out confirmation; prioritize paired seeds, detail/multi-turn robustness, a bounded layer/retention sweep and then QAT W8. Connect observed gains to activation distortion, selection stability and measured bottlenecks.
+- [ ] **If only inference-only composition helps:** retain that simpler result; investigate the absence of joint-training gain with one focused diagnostic.
+- [ ] **If quality deteriorates:** diagnose lost detail, selection, placement and quantization sensitivity; change one factor or test one alternative pruning/merging rule at a time.
+- [ ] **If theoretical savings do not yield actual savings:** profile selector/backend, vision, attention and MLP costs before expanding methods or training.
+- [ ] **If bounded token-reduction attempts remain ineffective:** assess an alternative pruning method or sparse attention on the same QAT W4/576-cap control. Specify vision-encoder versus language-model scope, preserve causality and compare actual sparse execution with dense FlashAttention 2 at matched measured resources.
+- [ ] Retain negative results, stop branches without useful benefit, and keep image-budget expansion separate and conditional on evidence.
+- [ ] Validate export equivalence, packing and supported low-bit kernels before claiming deployed weight-storage savings or combined low-bit acceleration; token and attention sparsity alone do not establish those claims.
+
+### 6. Study theory before implementation and during job waits
+
+- [ ] Follow the [reading guide](llmc_qat_reading_guide.md), prioritizing LLMC+/FastV/DART mechanics, Qwen3-VL integration, LSQ/export arithmetic and pruning/quantization interaction (H1/H2/H4 in the proposal).
+- [ ] Compare the already identified related work with our weight-only LoRA-QAT setting before asserting novelty; distinguish authors' findings from local evidence.
+- [ ] Produce the reproduction manifest, toolkit usage guide, QAT/reducer integration map and quantization/export arithmetic note before joint training.
+- [ ] Study DKD/CKA correspondence and gradient interaction only as required for the optional KD extension; study sparse connectivity, causal patterns and kernel overhead for the alternative-attention branch.
+- [ ] Maintain a claim/assumption/prediction/falsification ledger and connect each analysis to a hypothesis.
 
 ---
 
@@ -156,7 +281,7 @@
 | Known reproduction issues? |Unknown|Minor|No (Very new)|Training code references local path that was not found in the repo|Sequence length mismatches |Many open issue|**CRITICAL:** Issue #9 — Qwen3-VL trains "blind" (no vision) with sglang 0.5.9, producing garbage output with normal-looking loss curves. Fixed in sglang >=0.5.10. Also: CUDA 12.4 install issues (#6), multimodal dataset crash (#12).|
 
 ### Weighted Scores (1-5 each, multiply by weight)
-
+zdml,
 | Criterion | Weight | DistiLLM-2 | LLaVA-MoD | GRACE | LLaVA-KD | _Candidate 5_ |
 |-----------|:------:|:----------:|:---------:|:-----:|:--------:|:--------------:|
 | Community traction | x3 | | | | | |
@@ -190,7 +315,7 @@ See `2_reproduction_plan.md` for full technical detail on each step.
 
 ---
 
-## ★ CURRENT FOCUS: Week 2 (Aug 21-27)
+## Historical focus: Week 2 (Aug 21-27)
 
 **Phase 2: GRACE Analysis & Reproduction.** See `2_reproduction_plan.md` for full technical detail.
 
@@ -276,3 +401,42 @@ Phase 1 (Literature Review + Baseline Selection) is now complete as of 2026-08-2
 - **All comparison table rows filled** (Section G above)
 - **Decision documented** in `have_done.md`
 - Smoke tests (Section D) and mentor deliverable (Section E) are superseded by the GRACE decision
+
+## 2026-09-13: Matched constrained comparison
+
+> Historical checkpoint. Training/evaluation subsequently completed; see the current-focus section revised 2026-10-12. Unverified items such as distributed-resume validation are not automatically marked complete.
+
+The current user-approved development candidate uses Qwen3-VL-8B → 2B on
+two A100 40GB GPUs. This dated scope supplements the older setup checklist.
+
+- [x] Create matched SFT/QAT/GRACE LoRA launchers: 32,768 examples, one epoch,
+  micro-batch 1, global batch 64, 1,024 total tokens, 50,176 maximum pixels.
+- [x] Share adapter/projector training, optimizer groups, subset manifest and
+  recipe checks; implement teacher-free CE baselines in the shared trainer.
+- [x] Fix processor tokenizer limits and Transformers `SizeDict` pixel updates.
+- [x] Add CPU data preflight, profile mode, native checkpoint/resume state,
+  memory/time budget pauses and final merged exports.
+- [x] Pass 12 constrained CPU tests plus 7 existing DKD/resume tests; validate
+  preparation and reload of eight real ShareGPT4V examples without GPUs.
+- [ ] Prepare the full fixed subset and profile all three methods on two GPUs.
+- [ ] Verify distributed resume, peak memory, finite losses and runtime budget.
+- [ ] Run the three matched experiments and evaluate the same held-out tasks.
+- [ ] Decide whether this configuration is a useful development baseline before
+  attempting LLMC+ integration; no performance ranking has been established.
+
+Commands, deviations and evaluation protocol:
+[constrained run guide](../reproduction/GRACE/qwen-vl-finetune/scripts/README_constrained.md).
+
+## 2026-09-25: Recover GRACE evaluation protocol
+
+> Historical checkpoint. Native reference replay and fresh local inference subsequently completed, with paper-agreement and artifact-completion limitations recorded above. Live standard-protocol judging remains separate pending work.
+
+- [x] Audit arXiv v5 Table 6 / D.4 and archive exact upstream commit/source.
+- [x] Add all-seven author-script replay without training pixel caps.
+- [x] Add isolated standardized protocol; fix MMMU second-import credentials, open-question prompt and typed open-answer scoring.
+- [x] Add per-suite ±3/±5/±8 pp acceptance checks, provenance and CPU regression coverage.
+- [ ] Run GPU smoke/full reference evaluations; launch was declined this session.
+- [ ] Configure and execute live HallusionBench/MMBench judges for the standard protocol.
+- [ ] Resolve author README/script conflict and verify all five reference rows against Table 6.
+
+Evidence and commands: [protocol recovery guide](../reproduction/GRACE/evaluation/docs/README_paper_protocol.md).

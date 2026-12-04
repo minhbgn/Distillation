@@ -15,6 +15,8 @@ GRACE has **two paths** that can be used independently or together:
 
 Both paths share the same three distillation components but Path B adds group-wise learned step-size quantization.
 
+**Qwen3-VL release distinction (2026-10-05):** the authors' [BF16 SFT baseline](../reproduction/GRACE/README.md#1-bf16-sft-baseline) produces the released `GRACE-BF16` checkpoint. That SFT release is not the BF16 KD-only path described above. Our current comparison starts both branches from this SFT checkpoint: CE-only QAT versus QAT with GDKD/RCKA.
+
 ### 1.1 Architecture Overview
 
 ```

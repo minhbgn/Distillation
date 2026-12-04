@@ -18,6 +18,8 @@ Unifies KD + QAT under an Information Bottleneck framework; INT4 student surpass
 - **Path A (KD only):** BF16 student, distillation via GDKD + RCKA + adaptive IB controller
 - **Path B (KD + QAT):** INT4/INT8 student, adds group-wise LSQ to Path A
 
+**Released Qwen3-VL baseline (clarified 2026-10-05):** `GRACE-BF16` is the BF16 SFT checkpoint specified in the [authors' README](../../../reproduction/GRACE/README.md#1-bf16-sft-baseline), not evidence of the KD-only path above. It initializes both our CE-only QAT branch and our GRACE KD+QAT branch.
+
 ## Three Components
 
 1. **GDKD** — Decoupled KD (TCKD + NCKD) with confidence gating via teacher entropy. Suppresses noisy supervision from uncertain teacher predictions.

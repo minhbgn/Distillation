@@ -1,0 +1,6 @@
+[submodule "reproduction/GRACE"]
+	url = https://github.com/minhbgn/GRACE.git
+	path = reproduction/GRACE
+[submodule "reproduction/LLMC"]
+	path = reproduction/LLMC
+	url = https://github.com/minhbgn/LightCompress.git

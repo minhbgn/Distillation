@@ -1,2 +1,72 @@
 checkpoints/
 outputs/
+models/
+
+# Retired LLMC reproduction workspace
+/reproduction/llmc_token_only/
+
+# Python-generated files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local environments and caches
+.venv/
+venv/
+env/
+.conda/
+.cache/
+.huggingface/
+
+# Model weights and checkpoints
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.gguf
+checkpoints/
+checkpoint-*/
+
+# Generated computational artifacts
+outputs/
+runs/
+wandb/
+*.log
+*.err
+*.out
+
+# Local machine configuration
+/.aws/
+/.codex/
+/.agents/
+.vscode/
+.idea/
+.DS_Store
+
+# Credentials
+.env
+.env.*
+*.token
+*.pem
+*.key
+secrets.yaml
+secrets.json
+
+# Sandbox generated artifacts
+/distillation_sandbox/output/
+/distillation_sandbox/logs/
+/distillation_sandbox/src/raw_model/
+/distillation_sandbox/data/teacher_processed/
+
+# Data and download links pending review
+/distillation_sandbox/data/learned_hands_housing/
+/sa1b_links.txt
+
+# Temporary migration diagnostics
+.git_parent_inspection_*.log
+
+# Retired initial learning sandbox
+/distillation_sandbox/
