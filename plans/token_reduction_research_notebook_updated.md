@@ -272,6 +272,26 @@ Only invest in a trainable or combined scoring method if simple proxies are demo
 **Origin:** Discussion of SparseVLM, NSA/DSA, QUOTA and pruning-aware training, followed by the agreed FYP implementation roadmap.  
 **Reading references:** [FastV](https://arxiv.org/abs/2403.06764), [DART](https://arxiv.org/abs/2502.11494), [SparseVLM](https://arxiv.org/abs/2410.04417), [NSA](https://arxiv.org/abs/2502.11089), [DeepSeek-V3.2 / DSA](https://arxiv.org/abs/2512.02556), [GRACE](https://arxiv.org/abs/2601.22709). QUOTA and pruning-aware post-training literature are useful for later design decisions; verify the original sources and implementation details before relying on them. This entry records a plan, not completed work or a claim of novelty.
 
+**Implementation steering, 8 December 2026:** The active target is now **W8A16**,
+superseding the W4-first choice later in this historical entry. The completed
+token-reduction matrix used W4: **rerun W8 accuracy/runtime baseline ablations**
+(no pruning and the matched simple controls). Saved W4 outputs remain suitable
+for representative-subset selection/backtesting within that W4 run, then reuse
+the frozen IDs for W8. They do not establish W8 quality or timing.
+
+Static FastV now has local CPU-checked code and an experimental compact W8 path;
+see the [handoff](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/IMPLEMENTATION.md).
+No GPU validation is claimed. Once the user reports static FastV running on the
+server, proceed with local implementation/self-checks of **dynamic FastV, DART
+and SparseVLM**, independently selectable. First define dynamic FastV as uncached
+prefix recomputation/reranking at each generated step; report its recomputation
+cost and preserve access to all original candidates. A separate cached variant
+needs a dense-candidate/sparse-read contract, not reuse of an irreversibly pruned
+static cache. Pin reference versions and test DART pivot/rounding and SparseVLM
+budget/recycling semantics; label partial adaptations. No routine local
+reapproval is needed within this scope; server execution stays manual and
+requires user-supplied logs to establish the trigger.
+
 ### 1. Long-term objective versus the immediate deliverable
 
 The aspirational FYP objective is a **dynamic, task-conditioned, layer-wise compression framework for VLMs**. Given an image/video and a task, investigate which compression operations should be applied at which layers, how strongly they should be applied, and whether combining operations is beneficial:

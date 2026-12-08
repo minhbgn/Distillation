@@ -132,3 +132,86 @@ separate new outputs. No inference or training launched for this default change.
 - **Validation tooling:** Corrected patch replay to use an isolated temporary Git repository when Conda sets TMPDIR inside the worktree; upstream source/patch bytes did not change. Corrected the processor-check helper so importing its policy reader preserves CUDA visibility. Activated/system-TMPDIR source checks pass, and the runtime freeze still equals the Step 3 lock.
 - **Limits/next:** M1 exact author checkpoint revision and P1 exact paper pixel policy remain undisclosed/unconfirmed. The official snapshot and toolkit evaluation defaults are explicit provisional choices. Resolve or retain them as adapted-reproduction assumptions; next freeze benchmark splits, scorers, prompts/decoding and actual reducer/layer/K semantics. No benchmark score or paper agreement claim.
 - **Evidence:** [Model setup and checks](../reproduction/llmc_token_only/model/README.md), [immutable model contract](../reproduction/llmc_token_only/model/contract.json), [latest pretrained results](../reproduction/llmc_token_only/model/checks/pretrained.json), [processor results](../reproduction/llmc_token_only/model/checks/processors.json).
+
+## EXP-009: Local static FastV and compact W8 correctness preparation
+
+- **Date:** 2026-12-08 (Asia/Singapore).
+- **Purpose:** Implement the approved inference-only static FastV path on frozen
+  CE-only LoRA-QAT W8, with CPU contracts and an explicit user-run GPU gate.
+  No training, CUDA execution or benchmark run occurred in this session.
+- **Source identities at start:** Distillation
+  `196114de1942a98cd0e0bb905e0fff1862c7ed8f`, GRACE
+  `055768665a3efa525acbf85f28053a2e555b3896`, LLMC
+  `b765ab119b8001699ab9cb78c6914ea139488833`; Gitlinks matched. Parent plan edits
+  and the untracked W8 experiment README predated implementation and were
+  preserved. New code/docs remain uncommitted; LLMC and Gitlinks are unchanged.
+- **Protocol:** Batch-one, unpadded single-image inference; final prompt query
+  attention averaged over heads, Q/K normalization, original M-RoPE and GQA,
+  all-key softmax, stable visual top-k and ordered compaction. Provisional
+  zero-based score layer 1, prune before layer 2; retained count
+  `max(1, round(N*r))`. Preserve text/DeepStack and original logical decode
+  positions; early-layer KV stays full, later-layer KV uses the fixed subset.
+  Selection runs once, without writing to the live cache.
+- **Compact weights:** Experimental signed W8/input-axis G128 Triton runtime,
+  unchanged 16-bit activations, FP32 learned scales and accumulation, tile-local
+  dequantization. Every recovered grid must reproduce the stored export exactly
+  in its dtype and match the sidecar. No recalibration or dense CPU fallback.
+  Backend uses the existing Triton dependency, with no new server library.
+- **Local hardware/environment:** Local WSL CPU only; isolated temporary test
+  environment, Python 3.12.13, Torch 2.5.1+cpu, Torchvision 0.20.1+cpu,
+  Transformers 5.9.0, Triton 3.1.0. Tiny random Qwen3-VL, seed 42, float32 CPU
+  forward, four decoder layers and synthetic short image inputs. Signed-code
+  recovery also tests FP16/BF16/FP32 storage. No model/dataset download.
+- **Observed evidence:** CPU native/no-pruning logits and greedy parity;
+  one-query versus full eager attention; preserved nonvisual/DeepStack alignment;
+  four cached decode steps versus uncached fixed-subset replay at three pruning
+  boundaries; repeated-request state, text-only inputs, ties/rounding, unsupported
+  input guards; learned-scale/code recovery and conversion coverage/failure
+  checks. Final combined run: **38 tests passed in 10.568 s**, including existing
+  W4/image/video/processor and completion/model-location regressions. Offline A100 SM80
+  FP16/BF16 W8 PTX compilation passes; this is not GPU execution.
+- **Failures and fixes:** The CPU processor regression initially lacked
+  Torchvision; adding matching 0.20.1 only inside the isolated `/tmp` environment
+  resolved it. An evaluator integration test exposed duplicate
+  `input_visual_tokens` keyword construction; fixed by merging runtime telemetry
+  after constructing the common record and retaining a regression test.
+- **Scientific correction:** Per the user's clarification, the completed
+  reduction matrix was W4. Fresh W8 baseline accuracy/runtime ablations are
+  required. Saved W4 per-question outputs remain usable for within-model subset
+  selection/backtesting; no raw question evidence or accepted subset was
+  available/produced locally.
+- **Limits/next:** CPU checks and compilation cannot establish real-export
+  availability, BF16 CUDA correctness, benchmark accuracy, latency or worst-case
+  memory. The handoff proposes one-image manual GPU correctness checks then a
+  three-question paired image smoke, with budgets/stop rules and source/model
+  identities. Once the user reports static FastV running on the server, local
+  dynamic FastV, DART and SparseVLM development/self-checks are authorized;
+  server execution stays manual. Keep those methods separately selectable.
+- **Evidence:** [GRACE implementation and manual packet](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/IMPLEMENTATION.md),
+  [updated experiment plan](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/README.md).
+
+### EXP-009 observability follow-up — 8 December 2026
+
+The user requested readable process-health/progress logs without server access
+by the local agent. Gate/matrix workers now print timestamped stages, completed
+question counts, rough ETA, warning/error counts and full uncaught tracebacks;
+CPU-only 30-second heartbeats are explicitly separated from actual stage/question
+progress. Loader/handoff/profiling/validation stages are visible, and matrix
+worker stdout/stderr are unbuffered in the existing attempt `run.log`.
+
+New read-only `evaluation_health.py` summarizes Linux PID/start-time identity,
+heartbeat/stage ages, errors/warnings and completion evidence. Stale/missing
+evidence, PID reuse, foreign-host snapshots and incomplete logs cannot be
+silently treated as healthy. It does not query/control a remote host, run
+inference, restart or terminate processes, or certify numerical correctness.
+The user runs it on the server and shares a small snapshot, relevant log tail,
+GPU activity and exact command/source identities for local diagnosis.
+
+**Validation:** 49 CPU tests pass in 12.632 s (11 observability checks plus 38
+earlier regressions), using the same local core package versions as EXP-009.
+Git ignore checks confirm raw logs, events, heartbeat/status and snapshots stay
+under ignored experiment outputs/logs. The original CPU validation record is
+preserved; the [follow-up record](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/local_logging_cpu_validation_20261208.json)
+contains current checked-source hashes. No GPU/server execution, benchmark
+measurement, commit or push occurred. New instrumentation applies to new
+processes; do not modify an actively used checkout to retrofit a running job.

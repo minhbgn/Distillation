@@ -3,7 +3,7 @@
 **Created:** 2026-08-14 (Week 1)
 **Last updated:** 2026-12-08 (Asia/Singapore)
 **Selected baseline:** GRACE (ICML 2026) — decision made 2026-08-20 after PhD candidate discussion
-**Current experimental control:** completed **576-cap / 4,096-total-token CE-only QAT W4**, initialized from the released BF16 SFT checkpoint (`GRACE-BF16`); QAT W8 is the quality reference. Existing GRACE checkpoints are secondary comparisons; new KD training is conditional.
+**Current implementation target:** completed **576-cap / 4,096-total-token CE-only LoRA-QAT W8A16** export, initialized from the released BF16 SFT checkpoint (`GRACE-BF16`); validate compact W8 execution before inference-only token reduction. Reuse the completed W4 token-reduction study as historical reference. LoRA-GRACE/distillation is deferred until LoRA-QAT integration is established.
 **References:** `1_initialization_plan.md`, `2_reproduction_plan.md`, `have_done.md`, [approved proposal](3_llmc_grace_proposal.md), [reading guide](llmc_qat_reading_guide.md)
 
 ---
@@ -16,7 +16,25 @@
 
 ---
 
-## Current focus — supervisor priority and learning-led collaboration, 2026-12-04
+## Current focus — W8A16 Approach A1 and bounded video evaluation, 2026-12-08
+
+The latest user decisions select **post-quantization static FastV, followed by dynamic FastV, DART and SparseVLM on frozen LoRA-QAT W8A16**, beginning with export/runtime validation and no-pruning correctness. This supersedes the W4-first and algorithm-not-yet-selected wording below. The [experiment plan](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/README.md) records notebook Entry 004, packing gates, method fidelity and tests; the [implementation handoff](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/IMPLEMENTATION.md) records local checks and proposed manual commands. Static implementation is local; no server run is claimed.
+
+- [x] Document W8-first A1, completed-baseline reuse, representative-video protocol, actionable logging and local-agent autonomy. This is planning, not an experiment or passed validation gate.
+- [x] Correct the baseline plan per the user's 8 December clarification: the previous reduction matrix was **W4, not W8**. Its scores/timings cannot fill W8 control cells. Reuse W4 saved outputs for within-model representative-subset backtests, then freeze IDs for W8.
+- [ ] Run fresh matched **W8 accuracy/runtime baseline ablations**, including no pruning and the resolution/uniform/merge controls needed for comparisons. Reuse protocols/code, not W4 numerical results. Use the seven image suites and accepted representative video subsets; full video populations/broad sweeps remain separately bounded compute decisions.
+- [x] Implement opt-in static FastV in GRACE: selected-query scoring, ordered compaction, original M-RoPE, pending DeepStack gathering, request-local state and per-layer KV telemetry. CPU full-retention logits/generation and fixed-subset cached/uncached replay pass.
+- [x] Implement experimental compact W8 with FP32 learned scales and strict export/sidecar reconstruction; CPU signed-code/coverage/failure tests and offline FP16/BF16 A100 compilation pass. This is not CUDA or pretrained-model validation.
+- [ ] User-run bounded W8 conversion/static correctness gate, followed by a three-question paired image smoke; inspect returned reports before quality/performance conclusions. No GPU action has been executed by the agent.
+- [ ] After user-supplied evidence that static FastV has started on the server, implement **dynamic FastV, DART and SparseVLM** locally with independent self-checks, without another routine local implementation approval. Dynamic FastV first uses uncached prefix reranking; an irreversibly pruned static cache cannot restore discarded candidates. Pin DART/SparseVLM versions/licenses and test reference semantics; label partial SparseVLM ablations accurately. Keep GPU dispatch manual.
+- [ ] Select and freeze metadata-stratified, seeded question manifests: about **50 TempCompass**, **100 VideoMME (50 short + 50 medium)** from its existing 1,800-question population, and **50 per Video-MMMU split (150 total)**. Preserve prompts, scoring, preprocessing and exclusions; record video clustering, inclusion probabilities and expansion weights.
+- [ ] Backtest manifests against saved per-question baseline scores/timings without new inference. Every suite/split must pass **both accuracy and model-time extrapolation within 5% relative error**; apply the same rule to request-time estimates when reported. Report percentage-point accuracy error, uncertainty, coverage and timing comparability. Missing evidence is not a pass. Do not search seeds for favorable scores or silently relax the rule. Passing manifests become routine video evaluation populations; retain failed attempts and justify revisions.
+- [ ] Reuse historical VideoMME sampling helpers where suitable, preserving the old 25+25 manifest. Fresh timing discrepancies of 15–17% mean same-run fit is not a guarantee for new W8/method timings. Raw per-question artifacts are absent locally; obtain user-operated server analysis/compact evidence rather than regenerating full runs.
+- [x] Implement readable per-attempt progress, warning/error/traceback capture and 30-second CPU heartbeats in the gate/matrix workers; retain per-question telemetry and compact result summaries. Add a read-only local health command detecting stale/missing evidence, PID reuse and lack of stage progress; all raw logs/snapshots stay in ignored experiment folders. CPU-tested, not server-validated. See the [manual monitoring workflow](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/IMPLEMENTATION.md#logging-and-health-checks-without-agent-server-access).
+- [ ] User-run health workflow: launch manually, inspect progress/health and GPU activity, return a compact snapshot plus relevant log tail/source IDs for local analysis. Liveness does not certify correct computation. Do not retrofit a running job or automatically restart/terminate from health flags.
+- [~] Develop locally and analyze supplied evidence autonomously within agreed A1 scope; initial static code/CPU checks/manual packet exist. The user operates the protected server. Existing boundaries for GPU work, scope/baseline or substantial dependency changes, commits/pushes and destructive actions remain. No video subset has been selected or validated and no server execution has been observed.
+
+## Previous focus — supervisor priority and learning-led collaboration, 2026-12-04
 
 **Immediate supervisor task, as reported by the user:** research and choose a representative **visual token reduction or sparse attention algorithm for direct integration into the existing QAT pipeline hosted in GRACE**. The student first learns the mechanisms, shares ideas and questions, and works with the local agent to develop competing hypotheses and an implementation workflow with conditional experiments. No algorithm has been selected by this update.
 
