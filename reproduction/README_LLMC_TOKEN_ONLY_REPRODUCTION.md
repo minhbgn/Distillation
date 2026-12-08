@@ -1,3 +1,150 @@
+# LLMC reference preparation and direct QAT integration plan
+
+**Current revision: 2026-12-04 (Asia/Singapore).** Task status lives in [the canonical checklist](../plans/todo_plan.md); [to_do.md](../to_do.md) is its entry point. This document records the LLMC-specific reuse/consolidation route and how it supports the immediate research objective. The November plan is preserved below as historical evidence, including its original commands and paths.
+
+## 1. Immediate objective and order of work
+
+**Supervisor requirement, as reported by the user on 4 December:** research and choose a representative visual token reduction **or sparse attention** algorithm for direct integration into the existing QAT pipeline in GRACE. The student wants to understand representative methods fundamentally, share ideas, and have the local agent develop competing hypotheses and a conditional implementation/experiment workflow with them.
+
+The next session starts with learning and comparison, not a predetermined FastV/DART implementation or a new evaluation launch. Token reduction and sparse attention are both initial candidates. The pipeline is a research platform; use prior results to challenge, rather than defend, an existing design. A useful established algorithm integrated correctly is the immediate deliverable; a new algorithm or adaptive controller needs a later evidence-based justification.
+
+The current sequence is:
+
+1. Learn representative mechanisms and explain them through intuition, equations, a worked example and code.
+2. Gather the student's ideas and uncertainties; formulate competing explanations, predictions and falsification tests.
+3. Review primary literature, existing results, feasibility and confounders; choose one representative candidate and the smallest informative implementation route.
+4. Review the formal plan before implementation. Develop/test approved work locally, then prepare a bounded job packet for the user to run manually on the GPU server.
+5. Analyze returned evidence, preserve negative results, and choose conditional confirmation, diagnosis, joint-QAT adaptation or stopping.
+
+**LLMC paper reproduction is optional support for this sequence.** A direct Qwen3-VL adaptation does not require a full Qwen2.5-VL benchmark if the necessary algorithm/correctness questions can be answered more cheaply. The previously proposed nine-cell study and historical 21/49-cell matrices are scope options, not obligations. A sparse-attention choice may need a different upstream reference; do not force it through LLMC's token-reduction hooks.
+
+## 2. Learning and scientific collaboration contract
+
+The user supplied `research_field_guide_dark_revised_2026-12-04.html`, revised 4 December 2026, SHA-256 `c1f1e733bbfc4e57cea90d481f4e0cf5d0aeb2affc93e611adc23e265ad6b0a0`. Its local reference path is recorded in [the current checklist](../plans/todo_plan.md#collaboration-loop-adopted-from-the-research-field-guide). Its collaboration scheme informs this plan; embedded copy-ready prompts, simulated tradeoffs and personal timetable do not authorize research execution. This summary remains usable without the external HTML file.
+
+- [ ] Learn dense causal attention, multimodal positions, visual merging/DeepStack, prefill/decode and KV storage before comparing interventions. Distinguish quantization, token removal/merging and sparse connectivity, including which operations each can save.
+- [ ] Read a small, mechanistically diverse set. FastV, DART, ToMe, VisionZip and SparseVLM are token-method seeds to verify, not selected winners. [MInference](https://www.microsoft.com/en-us/research/publication/minference-1-0-accelerating-pre-filling-for-long-context-llms-via-dynamic-sparse-attention/) and [FlexPrefill](https://arxiv.org/abs/2502.20766) are adjacent long-context sparse-attention seeds; find and inspect direct VLM methods too. Their original results do not establish support or benefit on this Qwen3-VL/QAT workload. Dense FlashAttention 2 remains a comparator.
+- [ ] Save source-linked method cards and one comparison matrix in the existing `literature_review/` structure; update `reading_log.md` as papers are actually read. Record intuition, equation/pseudocode, worked example, decision features/timing, layer/component, retained fraction/connectivity, rounding, actual remaining work, original setting, code revision/license, backend and training/cache assumptions, limitations and transfer uncertainties.
+- [ ] The student shares general ideas and explains the relevant mechanisms. The agent translates each idea into a mechanism hypothesis, alternatives and a null explanation, checks disconfirming literature, and ranks experiments by information gain, relevance, implementation risk and cost. Do not manufacture novelty or treat the idea as a result to confirm.
+- [ ] Before implementation, prepare the question, predictions/falsification, variables, matched baselines, development/held-out split, metrics, thresholds, costs, dependencies, validity gates, stop rules and conditional follow-ups. Include a skeptical review of selection bias, unfair comparisons and trivial explanations, plus five oral-defense questions.
+- [ ] After approval, the local agent can implement/test that bounded scope, prepare exact manual launch/collection commands and analyze returned evidence. The student reviews consequential code, approves commits/synchronization and GPU work, manually executes on the server, verifies claims and can defend conclusions independently. Another GPU investigation needs another approved handoff.
+
+Maintain claim/evidence/assumption/prediction/falsification records in the relevant existing note/report. Document AI assistance and human verification there; do not create a second research-memory hierarchy. This update is AI-assisted planning and records no new experiment. Literature review continues throughout design, failure diagnosis and writing.
+
+## 3. Reusable evidence and current limitations
+
+The 4 December familiarization found the following. These identities describe that inspection, not permanent expected HEADs; recheck status/branches/pins at the next session.
+
+| Item | Evidence and reuse decision |
+| --- | --- |
+| Active topology | Distillation `main` owns joint planning/integration; GRACE `qat-int4-token-reduction` and LLMC `fyp-integration` are independent submodules. No extra active workbench. |
+| LLMC provenance | Fork HEAD `b765ab119b8001699ab9cb78c6914ea139488833`; upstream base `86f564ddb1d6548b228c67a10509a4ed7264345c` is retained in history. Preserve original base/patch identities rather than recreating a detached checkout. |
+| Compatibility fixes | Both archived patches exactly match committed changes in `llmc/eval/eval_vqa.py`, `llmc/models/qwen2_5vl.py` and `llmc/compression/token_reduction/fastv.py`. Media-flag forwarding, `max_pixels` correction and the non-caching FastV probe are already present. Do not apply them twice. |
+| Local validation | Original-base patch apply/reverse roundtrip and dependency-free evaluator/processor contract checks passed. Of 372 historical source files, 371 match their patched hashes; `.gitignore` has migration additions. This does not certify inference. |
+| Historical archive | `../../historical_reference/llmc_token_only_reference.tar.gz` relative to this directory; SHA-256 `4df7f4a9c3d2da00ec7fb99f9e346de1aa19c079837e4a9ec4a1c2d8cdb11ec1`. All 138 extracted files, 40 recorded evidence artifacts and the 15-file historical snapshot passed byte/hash checks. Reference-only; not a complete physical server backup. |
+| Prior runtime evidence | Archived JSON/logs report eight CPU and eight A100 BF16 tiny-model eager/SDPA cases, FastV no-op parity, cache decoding, 66 processor cases and three pretrained 7B full-token generations. No benchmark reproduction is claimed. Current account/environment/assets and reducer-on-pretrained-model behavior need appropriate checks if used. |
+| Model candidate | Qwen2.5-VL-7B-Instruct revision `cc594898137f460bfe9f0759e9844b3ce807cfb5`; saved file hashes are reusable. Exact author checkpoint identity remains unresolved (M1). Reuse server assets after identity/path/permission checks; do not redownload to the laptop. |
+| Provisional image policy | Model/evaluator processors used 256–1280 / 256–2048 nominal merged-token equivalents. Evaluator processing controls its inputs; exact paper policy remains unresolved (P1). Do not import Qwen3-VL's 576 ceiling. |
+| Existing QAT foundation | [Completed adaptation report](GRACE/experiments/released_bf16_init_32k_b128_p589824_t4096_seed42/experiment_report.md): QAT W4/W8 75.77/77.37 versus GRACE 74.56/74.86. Shared initialization is BF16 SFT, not prior KD. |
+| Existing inference controls | [November 25 report](GRACE/experiments/qat_int4_token_reduction_576_seed42/REPORT.md): 120/120 frozen-W4 resizing/uniform/merge configurations, packed W4A16 and completed timing study. Curated records are local; the selected raw directories were absent at inspection. These are prior reported/audited results, not freshly rerun answers. |
+
+Historical LLMC evidence is under `../../historical_reference/reproduction/llmc_token_only/` relative to this document, including `manifests/software.json`, `reports/environment.md`, `model/contract.json` and `model/checks/`. Those external files may not be available on another checkout. Version only the curated evidence needed for an approved implementation, after review; do not copy the whole archive or its raw logs by default.
+
+## 4. Conditional LLMC consolidation inside its owning repository
+
+Do this when the chosen candidate/reference question needs LLMC, rather than allowing consolidation to displace the supervisor's learning/selection task.
+
+Proposed layout, not created by this documentation update:
+
+```text
+reproduction/LLMC/
+  llmc/                              # existing implementation; no duplicate source tree
+  experiments/token_only_qwen25/
+    README.md
+    configs/
+    manifests/                       # source, environment, model, data, protocol
+    scripts/                         # narrow launch/verification helpers
+    tests/
+    reports/                         # curated evidence and findings
+
+integration/                         # parent-owned joint adapters/protocols, when needed
+```
+
+Weights, datasets, environments, caches and raw attempts remain at configurable ignored/server locations. Independent LLMC records belong inside LLMC, GRACE-specific QAT changes inside GRACE, and cross-framework orchestration/protocols inside Distillation. Reuse existing APIs with minimal changes. Do not merge LLMC's older dependency stack into GRACE or replace QAT with a new PTQ/calibration pipeline.
+
+- [ ] Reuse only the needed provenance, compatibility, environment, processor and model-check logic; adapt paths and output destinations. Keep original evidence immutable and send new checks to fresh attempt directories.
+- [ ] Update provenance verification for fork ancestry and committed patch content. The old verifier expects detached upstream HEAD, upstream as `origin`, exact old tracking files and a working-tree patch; it cannot be transplanted unchanged into the fork.
+- [ ] Retain Python 3.11.13, Torch 2.6.0+cu124 / torchvision 0.21.0+cu124, Transformers 4.51.3, qwen-vl-utils 0.0.11 and lmms-eval commit `f7a6d6bf6b1622e08ebf5336a48f98e69d503ea6` as the validated historical reference stack. Its package metadata reports 0.3.4 despite tag v0.3.5; pin the commit. Do not install generic requirements over it blindly.
+- [ ] Preserve the PyArrow 19.0.1 decision, reproducible Decord metadata-only wheel correction and exclusion of unused qtorch after its recorded native import failure. Reuse/check the environment before deciding a rebuild is necessary.
+- [ ] Repair portable installation inputs separately from the original lock: it contains build-machine `file://` entries for `packaging` and `pip`. Inspect account/prefix permissions, `.pth` paths, caches and installed source identities. Do not overwrite the old environment or register a conflicting environment name.
+- [ ] Keep LLMC's nested `lm-evaluation-harness` uninitialized unless needed and reviewed; its pin does not lock the separate lmms-eval VQA dependency. New shell helpers need narrow exceptions to LLMC's existing `*.sh` ignore rule.
+- [ ] Add a genuine reducer-bypass baseline with the same loader/evaluator. Removing `sparse` alone is insufficient for the current entry point. Save structured results, actual effective seeds/settings, ordered sample IDs and completion validation rather than relying on printed score tables.
+
+## 5. Choose reference coverage to resolve a named uncertainty
+
+| Scope option | Question it can answer | Limits |
+| --- | --- | --- |
+| Contract/tiny-model and bounded original-model checks | Does selection, placement, preprocessing or cache behavior match the intended algorithm? | No benchmark accuracy or paper-agreement claim |
+| 600-prediction pilot, if justified | Baseline/FastV/DART at nominal one-third retention on 100 fixed GQA + 100 fixed TextVQA examples; actual overhead, scorer and count checks | Development/feasibility evidence; not full-suite accuracy |
+| Nine full cells, if justified | Baseline/FastV/DART at nominal one-third retention across declared GQA, TextVQA and ScienceQA populations | Partial reproduction; no Table 5 seven-suite mean |
+| 21 full cells | Baseline and both one-third configurations across the seven paper suites | Partial retention coverage; not completion of the historical 49-cell plan |
+| 49 full cells | Baseline plus FastV/DART at nominal 33.3%, 22.2%, 11.1% across seven suites | Optional broader selected-slice reproduction, separately reviewed after cost measurement |
+
+The original target is LLMC+ v2 [Table 5 and Appendix C Table 17](https://arxiv.org/html/2508.09981v2): the Qwen2.5-VL-7B block and seven suites GQA, MMBench EN, MME, POPE, TextVQA, VizWiz and ScienceQA. OCRBench is outside its seven-suite aggregate. The historical plan below preserves published reference values. A direct Qwen3-VL experiment is an adaptation, not reproduction of these model-specific cells.
+
+Before any chosen reference run:
+
+- [ ] Resolve or explicitly retain M1/P1. Freeze checkpoint/processor, dataset revisions, splits/filters and ordered IDs, task/code hashes, prompts/OCR policy, parsing/scoring, normalization, generation limits, effective seeds, attention backend and stopping/completion rules. Do not guess MME normalization or equate matching task names with matching populations.
+- [ ] Trace the fifth-block boundary. The pinned hooks collect state from `blocks[pruning_loc - 1]` and prune at `blocks[pruning_loc]`; source examples are not proof of paper indexing.
+- [ ] Verify visual spans from real prompts instead of trusting hard-coded start 15. FastV's `rate` removes tokens with `K = round(N * (1-rate))`; DART adds image pivots to integer per-pivot selections. Measure actual K/N, short-text candidate limits and text-only behavior; an exact-K correction is a separately named variant.
+- [ ] Check baseline/bypass logits and answers under the same backend, original positions, retained indices, text/boundaries, actual per-layer/cache lengths, multi-token decode and state reset between requests. FastV's cache fix preserves its additional attention-probe computation; measure that cost and any backend fallback.
+- [ ] Reuse completed setup evidence when identities match; repeat only bounded checks justified by moved paths, changed interfaces/runtime or unresolved failure. Freeze numerical investigation tolerances before observing confirmation scores; the old ±2-point proposal is not a demonstrated confidence interval.
+
+## 6. Direct Qwen3-VL/QAT integration and conditional follow-ups
+
+Select the method after the learning/hypothesis review. No explicit Qwen3-VL wrapper was found in the pinned LLMC registry during familiarization; Qwen3 text support does not establish multimodal compatibility.
+
+- [ ] Write the candidate's exact contract: selector/pattern inputs available at each stage, output indices/connectivity, budget, layer scope, causal behavior, training support, backend and fallback/stop behavior. Share the algorithm definition across train/eval where applicable; avoid duplicate slightly different selectors.
+- [ ] Reuse GRACE's packed W4 loader and learned scales, compaction/M-RoPE/DeepStack tests, per-layer telemetry, evaluation protocols and audit behavior. Keep the image processor at 4,096 / 589,824 pixels and the existing 4,096 training-token cap unless a separately reviewed experiment changes them. 576 is a ceiling, not a fixed count.
+- [ ] Validate bypass/full-retention or dense-pattern parity before nontrivial intervention. Preserve all text and visual boundaries, correct DeepStack correspondence, original multimodal coordinates, compact/cache positions and repeated-request behavior. Record actual early/full versus late/reduced layer shapes; equal final K at different insertion layers is not equal work.
+- [ ] For sparse attention, distinguish vision/decoder scope and score-masking diagnostics from a real sparse kernel. Measure pattern construction and execution overhead, prefill/decode effects, and whether KV allocation actually changes. Long-context LLM evidence does not guarantee gains at the image workload's shorter lengths.
+- [ ] First screen images on development examples using a small candidate-specific budget/placement set. Compare with dense W4, resizing, uniform and contiguous-bin merging at actual counts and separately measured resource use. No existing full sweep should be rerun merely to populate a new table; reuse only matched evidence.
+- [ ] Keep the 75.77 historical W4 image mean and the approximately 75.61 newer packed r100 mean identified by their own protocols. QAT W8 is a quality reference; mismatched native processors/training recipes do not isolate numerical precision. Preserve existing Video-MMMU policy mismatches, cap events and cross-run timing limitations.
+- [ ] Resolve late-layer global selection under chunked video prefill before video expansion. Do not apply a full-prompt selector independently to each 512-token chunk and call it the same method. Avoid materializing quadratic attention matrices on very long clips.
+- [ ] Before joint QAT, quantify native `Q(W) + delta` versus merged/baked `Q(W + delta)`, verify full-tensor scale/LoRA/merger updates and optimizer state, and prevent selection from reading future ground-truth answers. DART's inference cache dependency and checkpointed/cache-disabled training need explicit design. Corrected computation requires separately matched controls.
+
+| Result after a valid pilot | Conditional next step |
+| --- | --- |
+| Correctness/causality/cache/kernel check fails | Stop quality interpretation; diagnose within the agreed budget and return evidence |
+| Quality loss exceeds declared guardrails | Inspect lost detail, pattern/selector, layer and token/task strata; change one justified factor or reject the candidate |
+| No useful latency/memory gain | Profile selector/pattern, vision, attention/MLP, prefill/decode and request overhead; address the real bottleneck or stop |
+| Useful frozen-W4 tradeoff | Confirm on held-out examples/tasks against the strongest simple control before broadening |
+| Plausible benefit from adapting weights to intervention | Compare sequential composition with joint CE-only QAT from the same released SFT initialization, saved 32,768-example order, batch 128, 256 updates, LoRA scope and seed; same intervention at evaluation |
+| Specific teacher-guidance hypothesis remains | Review a separate KD study with aligned supervised-token/retained-representation identities; it does not gate this task |
+
+Hard top-k does not ordinarily train its discrete indices through gradients. Equal updates measure equal exposure, not equal compute. Treat joint training, a new selector and a learned policy as conditional investigations, not promised gains. Preserve a genuinely held-out confirmation set and uncertainty appropriate to grouped examples and training seeds.
+
+## 7. Compute, manual handoff and next-session deliverable
+
+No GPU budget or new execution is authorized by this documentation update. The earlier suggested **4 A100 GPU-hour correctness/pilot ceiling** and **24 GPU-hour reference ceiling** are proposal starting points only. Select a budget after the algorithm, populations and required checks are known. Estimate `sum(population * measured request seconds) / 3600`, adding load/scoring overhead; batch independent jobs only when every variant is approved.
+
+Historical resource anchors: the pretrained 7B short smoke recorded 16.30 GiB allocated / 17.07 GiB reserved; unpruned QAT adaptation took about 1.96 elapsed hours on two A100s. Neither predicts worst-case reference inference or joint training. No V100/backend compatibility is assumed.
+
+Every future job packet must contain the scientific question and predictions, approved controls/variants, exact parent/child commits, model/data/environment/config identities, manual preflight/launch/diagnostic commands, GPU count/memory, runtime/GPU-hour/retry limits, expected artifacts, validity/stop criteria and curated return paths. Finalize commands against implemented CLIs before review; no new CLI in this plan is claimed to exist. User-operated fixed scripts may follow only the approved retry policy.
+
+All coding agents remain local. The user reviews/authorizes commits and synchronization, previews/applies the existing sync scripts, manually pulls pinned code and launches GPU jobs, and returns compact evidence. Do not control the server via SSH, remote tools, background services or another agent. Keep raw evidence, weights, datasets, environments and caches server-side; review small reports for confidentiality too. Verify the first real server-to-local report handoff without repeating completed science.
+
+Use GPU, CPU and thinking queues; record early handoff minutes, waiting and failed GPU-hours before adding infrastructure. The guide's 40-hour weekday / up-to-five-hour optional weekend rhythm is a sustainable preference, not a quota; protect sleep and adjust to actual deadlines. Its approximate four-month roadmap reserves final weeks for confirmation, limitations, writing and defense; method development remains evidence-dependent.
+
+**Immediate next-session output:** source-linked, worked explanations of one token-reduction and one sparse-attention mechanism, a comparison matrix and the student's ideas/questions. Then prepare a ranked candidate recommendation, competing hypotheses and the smallest conditional implementation plan for review. Do not start with the archived benchmark commands.
+
+---
+
+<details>
+<summary>Historical November 23–26 plan — preserved evidence; superseded workflow, paths and commands</summary>
+
+Everything inside this section retains its historical context. Its detached checkout, sibling workbench, setup instructions, mandatory 49-cell target and preselected port candidate are not current instructions. Resolve historical evidence through the external archive described above. Do not execute these commands or recreate that workspace.
+
 # LLMC+ token-only reproduction: plan and source provenance
 
 Prepared **2026-11-23 (Asia/Singapore)**. Current status, **2026-11-26**: **Steps 2–3 and Step 4's model preparation/validation complete; paper-specific assumptions, dataset/scoring contracts and benchmark reproduction remain pending**.
@@ -252,3 +399,5 @@ This step produces a design note, not the Qwen3-VL implementation.
 | After reproduction | Quality/cost report and GRACE handoff | Choose and scope the Qwen3-VL port |
 
 The immediate milestone is complete when we can run and explain baseline/FastV/DART locally, account for the declared paper slice, measure actual token/resource changes, and hand off a specific integration design. Exact numerical agreement is assessed and reported; an unresolved mismatch must not be renamed a successful reproduction.
+
+</details>

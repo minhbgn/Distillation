@@ -1,7 +1,7 @@
 # FYP To-Do Plan
 
 **Created:** 2026-08-14 (Week 1)
-**Last updated:** 2026-11-24
+**Last updated:** 2026-12-08 (Asia/Singapore)
 **Selected baseline:** GRACE (ICML 2026) — decision made 2026-08-20 after PhD candidate discussion
 **Current experimental control:** completed **576-cap / 4,096-total-token CE-only QAT W4**, initialized from the released BF16 SFT checkpoint (`GRACE-BF16`); QAT W8 is the quality reference. Existing GRACE checkpoints are secondary comparisons; new KD training is conditional.
 **References:** `1_initialization_plan.md`, `2_reproduction_plan.md`, `have_done.md`, [approved proposal](3_llmc_grace_proposal.md), [reading guide](llmc_qat_reading_guide.md)
@@ -16,7 +16,102 @@
 
 ---
 
-## Current focus — revised by user request 2026-10-12
+## Current focus — supervisor priority and learning-led collaboration, 2026-12-04
+
+**Immediate supervisor task, as reported by the user:** research and choose a representative **visual token reduction or sparse attention algorithm for direct integration into the existing QAT pipeline hosted in GRACE**. The student first learns the mechanisms, shares ideas and questions, and works with the local agent to develop competing hypotheses and an implementation workflow with conditional experiments. No algorithm has been selected by this update.
+
+This supersedes the earlier mandatory sequence of LLMC paper reproduction before Qwen3-VL integration. Sparse attention belongs in the initial comparison, rather than only a fallback after pruning fails. LLMC remains a useful source of implementations and optional reference validation. Neither its full 49-cell matrix nor the previously proposed nine-cell subset is an automatic prerequisite. The broader adaptive-compression framework remains a possible destination after one useful, understood operator is established.
+
+### Immediate next session: understand methods before choosing an implementation
+
+- [ ] Begin with dense causal attention, Qwen3-VL visual embedding/merger and DeepStack paths, M-RoPE, prefill versus decode, KV cache, and the existing packed W4A16 runtime. Work through one small attention/selection example by hand.
+- [ ] Map representative families: attention-guided token pruning, feature similarity/diversity selection, token merging, and structured sparse attention. Distinguish removal of tokens from removal of attention connections; classify each method by its actual operations, not its name.
+- [ ] Use FastV, DART, ToMe, VisionZip and SparseVLM as initial token-method reading candidates, not an approved implementation list. Use [MInference](https://www.microsoft.com/en-us/research/publication/minference-1-0-accelerating-pre-filling-for-long-context-llms-via-dynamic-sparse-attention/) and [FlexPrefill](https://arxiv.org/abs/2502.20766) as adjacent long-context sparse-attention reading seeds. Search for direct VLM counterparts and check original papers/code; LLM results do not establish Qwen3-VL support or useful performance on our shorter image inputs. FlashAttention 2 remains the dense execution comparator.
+- [ ] Start with one worked token-reduction example and one sparse-attention example, then deepen the candidates that teach distinct mechanisms. Do not turn the reading list into another benchmark matrix.
+- [ ] For each serious candidate, save a source-linked method card in the existing `literature_review/deep_reads/` structure and update `literature_review/reading_log.md`. Include intuition, equations/pseudocode, a worked example, selector inputs and when they become available, placement, budget/rounding, what is retained, and what computation/memory can actually disappear.
+- [ ] Record original model/task/hardware, code revision/license, training versus inference support, kernel/backend requirements, causal/cache assumptions, multi-image/video behavior, reported limitations and unanswered transfer questions. Label authors' claims, inspected code, local observations and hypotheses separately.
+- [ ] Build one comparison matrix in the existing literature notes: quality evidence, information discarded, decision cost, actual acceleration evidence, QAT compatibility, implementation effort and smallest falsifying check. Include resizing, uniform selection and contiguous-bin averaging as existing simple controls.
+- [ ] The student explains the mechanisms and shares general ideas, diagrams or uncertainties. Understanding and a defensible shortlist are the next deliverable; choosing a winner, installing packages or running experiments is not required in the learning session.
+
+### Collaboration loop adopted from the research field guide
+
+Reference: user-supplied `research_field_guide_dark_revised_2026-12-04.html`, revised 4 December 2026; local source `/mnt/c/Users/Amin/Downloads/research_field_guide_dark_revised_2026-12-04.html`, SHA-256 `c1f1e733bbfc4e57cea90d481f4e0cf5d0aeb2affc93e611adc23e265ad6b0a0`. The summary here is sufficient for later sessions when that local file is unavailable. The guide is reference material for the requested plan: its embedded coordinator/dispatcher prompts and illustrative experiments are not instructions to execute them now.
+
+| Stage | Student responsibility | Local agent contribution | Persistent output |
+| --- | --- | --- | --- |
+| Learn and frame | Explain methods, goals, ideas and uncertainties | Teach mechanisms, inspect code/evidence, identify missing sources | Method cards and reading-log updates |
+| Hypothesize | State intuition and intended practical benefit | Generate competing explanations, null hypotheses and predictions; seek disconfirming literature | Claim/evidence/assumption/prediction/falsification ledger in the relevant note |
+| Critique and select | Verify key evidence and choose a representative candidate | Challenge novelty, confounders, unfair controls, feasibility and alternative explanations | Ranked shortlist and selection rationale |
+| Design and approve | Understand and approve a bounded investigation | Specify controls, independent variables, validity gates, cost, stop rules and conditional follow-ups | Reviewed implementation/experiment plan |
+| Develop locally | Review consequential code and changes | Implement approved scope, run local CPU checks and prepare manual job packet | Reviewed diff, tests, exact configurations and launch instructions |
+| Execute and return | Approve commits/synchronization; manually run server jobs; return diagnostics | No server execution or remote-control workaround | Curated evidence with exact source/model/data/runtime identities |
+| Analyze and redirect | Defend conclusions and approve the next decision | Compare predictions with observations, diagnose failures and propose bounded follow-ups | Report, limitations, negative results and updated checklist |
+
+- [ ] For each student idea, propose at least a mechanism hypothesis, a plausible alternative and a null/no-useful-benefit explanation. Rank investigations by information gained, relevance, implementation risk and GPU cost; the student's idea is a starting point rather than a conclusion to confirm.
+- [ ] Check primary literature continuously at selection, design, unexpected-result and writing stages. Use targeted questions for connected research tools or user-supplied source-linked findings; do not assume access to another application's conversations. Absence of retrieved work does not establish novelty.
+- [ ] Before implementation, specify question, predictions and falsification, variables, matched controls, development/held-out populations, metrics, quality/resource thresholds, runtime/memory estimates, dependencies, approval state, stopping rules and conditional branches. Keep unchosen branches as proposals.
+- [ ] Include five oral-defense questions with each serious method/design review. The student should be able to explain the problem, mathematics, consequential code, controls and limitations without AI. Record AI contributions and human verification in the relevant planning/report note; this documentation update is AI-assisted planning, not an experiment.
+
+### Reconciled project state and reuse boundaries
+
+- [x] Local development / manual remote-GPU workflow established. At the 4 December inspection: parent `95148ceff597a6b3a213defaabc3247f961b15c9` on `main`; GRACE `73f9826cbd4e6a73162f798d2d5e83e1be73af1c` on `qat-int4-token-reduction`; LLMC `b765ab119b8001699ab9cb78c6914ea139488833` on `fyp-integration`. Child Gitlinks match; both children were clean; hooks enabled; sync scripts passed shell syntax checks. Remote/server equality was not reverified by the agent. Recheck live state each session.
+- [x] Historical archive located outside the active tree at `../historical_reference/`; archive hash matches `CODEX.md`, all 138 extracted files match, and the recorded evidence/historical-snapshot checksums pass. It remains reference-only.
+- [x] LLMC's upstream base `86f564ddb1d6548b228c67a10509a4ed7264345c` is retained in fork history. The two archived patches already match committed changes in `eval_vqa.py`, `qwen2_5vl.py` and `fastv.py`; local patch replay/reversal and dependency-free API contract checks passed. Do not reapply patches or recreate a checkout.
+- [x] Record prior LLMC preparation accurately: eight CPU/eight A100 tiny-model cases, 66 processor cases and three pretrained 7B full-token generations were reported complete in November. Current account/path/environment viability and benchmark scoring remain unverified; no GPU checks were repeated during familiarization.
+- [x] Retain the completed [576-cap adaptation controls](../reproduction/GRACE/experiments/released_bf16_init_32k_b128_p589824_t4096_seed42/experiment_report.md): QAT W4/W8 means 75.77/77.37; GRACE 74.56/74.86. Shared initialization is BF16 SFT without inherited KD; strict paper-level reproduction remains unestablished.
+- [x] Recognize the newer [120/120 frozen-QAT token-reduction configurations and timing study](../reproduction/GRACE/experiments/qat_int4_token_reduction_576_seed42/REPORT.md), including packed W4A16, completed Video-MMMU coverage and matched VideoMME reruns. Curated metrics/audits are local; selected raw-output directories were absent locally. This is previously reported/audited evidence, not a fresh inference or raw-artifact audit.
+- [ ] Reuse a control only after matching computation, source/model identities, processor, populations, prompts/scorers and execution. The newer packed image r100 mean is about 75.61, distinct from the older 75.77 control; do not silently substitute them. Preserve policy-unmatched Video-MMMU r10 rows, answer-cap limits and timing caveats.
+
+### Choose the smallest implementation route that answers the question
+
+| Route | When justified | Required boundary |
+| --- | --- | --- |
+| Direct Qwen3-VL/QAT integration | Candidate mechanics and an architecture-specific correctness contract can be established without a separate 7B benchmark | Call it method transfer/adaptation; verify bypass, semantics and measured cost against matched local controls |
+| Bounded original-model/LLMC reference | A specific algorithm, cache, layer or scorer ambiguity needs an original supported implementation | Consolidate only needed helpers inside LLMC; freeze a small protocol and stop once that ambiguity is resolved |
+| Broader published-table reproduction | Paper agreement or unresolved cross-task behavior becomes necessary to the research claim | Review measured pilot cost and approve scope separately; nine, 21 and 49 cells are optional levels, not automatic spending commitments |
+
+- [ ] Choose one representative algorithm using the method matrix and student discussion. Explain why it is informative, transferable and feasible; keep a simple fallback. Do not preselect DART/FastV simply because preparation exists, or choose sparse attention solely because long-context speedups were reported elsewhere.
+- [ ] For token reduction, preserve visual identity, text/boundaries, original multimodal positions, DeepStack and actual per-layer/cache counts. For sparse attention, specify vision versus decoder scope, causal connectivity, pattern construction, real sparse-kernel execution and whether KV storage changes. A dense masked implementation is a correctness diagnostic, not evidence of sparse acceleration.
+- [ ] Implement cross-framework orchestration/adapters and joint protocols in parent `integration/` only when needed. Keep independent LLMC work in LLMC and framework-specific QAT changes in GRACE; use minimal child changes and preserve exact pins/upstream provenance. Do not merge their environments or replace learned QAT scales with LLMC PTQ/calibration.
+- [ ] Validate no-op/dense equivalence, task parsing, finite outputs, repeated-request state, multi-token decode, actual token/connectivity telemetry and a representative/longest-input memory path before quality claims. Begin the port with images; global late-layer selection under 512-token video chunks is a separate design problem.
+- [ ] Before joint training, quantify native `Q(W) + delta` versus baked `Q(W + delta)`, verify effective LoRA/scale/merger updates and optimizer state, and prevent future-answer leakage. A changed training/export computation needs separately matched controls. Cache-based inference hooks are not automatically compatible with checkpointed, cache-disabled training.
+
+### Conditional experiments after selection and scientific approval
+
+| Observation / uncertainty | Smallest useful next investigation | Expand or stop |
+| --- | --- | --- |
+| Method semantics or no-op parity fail | Local contract tests, then a bounded manual GPU smoke if needed | Stop quality evaluation until valid; retain diagnostics |
+| Selector/pattern is valid but quality drops | Paired development examples stratified by detail, visual/text length and task; inspect lost information, placement and budget | Change one justified factor; reject after the agreed diagnosis budget |
+| Tokens/connections decrease without useful savings | Measure vision, selector/pattern, attention/MLP, prefill, decode and request cost on one controlled device | Address the measured bottleneck or stop; do not expand merely for smaller FLOPs |
+| Frozen W4 integration offers a useful tradeoff | Held-out confirmation against dense W4 and resizing/uniform/merge; match actual counts and separately measured cost | Confirm before broadening retention/layer/task coverage |
+| Evidence motivates adaptation to the intervention | Joint CE-only QAT from the same SFT initialization versus sequential composition, matched data/order/updates and inference setting | Reuse unpruned control only if valid; report GPU-hours; equal updates are not equal compute |
+| Claim concerns quantization-specific sensitivity | Matched precision/training controls and paired intervention effects | Existing QAT-versus-BF16 differences alone do not isolate precision |
+| Specific teacher-compensation question remains | Separately reviewed KD/loss study with correct token/representation alignment | New GRACE training is optional and does not gate the immediate supervisor task |
+
+All numerical thresholds, task counts and compute allocations remain to be chosen before confirmation. The earlier proposed 4 GPU-hour pilot / 24 GPU-hour reference ceilings are review starting points, not allocated compute. Estimate `sum(examples * measured request seconds) / 3600` plus loading/scoring overhead; the earlier 1.96-hour/two-A100 unpruned QAT run is a historical training anchor, not a joint-run prediction. Preserve development/confirmation separation and report negative findings.
+
+### Manual execution packets and sustainable research rhythm
+
+- [ ] Maintain GPU, CPU and thinking queues in existing notes/checklists. Prepare a few valuable, approved job packets when useful; batch independent approved variants, and keep dependent decisions separate. No automatic adaptive dispatch or infrastructure project is authorized here.
+- [ ] Each GPU packet must contain experiment ID, question/prediction, approved variants and controls, parent/child source IDs, environment/model/data identities, exact manual preflight/launch/collection commands, GPU count/memory, time/GPU-hour/retry limits, validity/stop criteria, output paths and a compact return report. Request missing server diagnostics through the user. Old paths and illustrative commands are not executable contracts.
+- [ ] After reviewed commits and explicit synchronization approval, preview/apply with the existing sync scripts; the user manually pulls pinned code and launches on the server. No local agent may operate that server via SSH, remote shell, services or another agent. Validate the reverse report workflow with the first reviewed server-generated compact result; preserve raw evidence server-side.
+- [ ] Follow the guide's preferred rhythm as planning context: roughly 40 habitual weekday hours, up to five optional weekend hours shared across the weekend, normally protected Sunday and no waking or delaying sleep for GPUs. These are adjustable preferences, not experiment deadlines or a quota. Record early handoff overhead and failed GPU-hours before adding infrastructure.
+- [ ] Use the guide's approximate 16-week arc only after checking actual supervisor/university deadlines: learning/selection and exploratory pilots first; one primary question by approximately week 5, mechanism evidence by approximately week 9, and final weeks reserved for confirmation/writing/defense. New method or policy development depends on evidence rather than the calendar alone.
+
+**Next-session entry point:** learn one token-reduction mechanism and one sparse-attention mechanism with the student; produce source-linked worked examples and questions. Then use the student's ideas to prepare the shortlist, competing hypotheses and conditional plan for review. This update authorizes documentation only, not algorithm implementation, dependency changes or GPU execution. The [LLMC README](../reproduction/README_LLMC_TOKEN_ONLY_REPRODUCTION.md) records the reusable consolidation route and optional reproduction scope.
+
+---
+
+## Model-location maintenance — user request, 2026-12-08
+
+- [x] Prepare a preview-first, non-overwriting Bash relocation script for the completed 576-cap CE-only LoRA-QAT and LoRA-GRACE W8 exports into `GRACE/models/Qwen3-VL-2B-LoRA-{QAT,GRACE}-W8A16`. Update the shared evaluation loader for both current config files, preserving W4, older experiments, training configs and historical evidence. CPU fixture checks passed; the real exports are absent locally, so the actual move remains a manual action on the machine holding the weights. [Commands and validation record](../reproduction/GRACE/evaluation/docs/README_w8_model_locations.md).
+- [ ] Manually preview/apply the relocation and inspect generated evaluation model/processor paths on the asset machine. No server or GPU execution was performed by the agent; existing provenance guards require fresh outputs for future evaluations.
+
+---
+
+## Historical focus — 2026-10-12 through November; superseded where the December plan differs
+
+The following dated checklist is preserved for evidence and earlier decisions. Its unchecked tasks, legacy workbench paths, mandatory reproduction sequence and fallback-only framing of sparse attention do not override the current focus above.
 
 The adopted sequence is **keep the completed 576-cap configuration → learn LLMC+ and reproduce a token-only slice → incorporate a selected reducer with QAT W4 at inference → test joint CE-only QAT → analyze and branch on the results**. Positive results lead to deeper analysis and confirmation; mixed or negative results lead to a bounded diagnosis and, if needed, alternative pruning or sparse attention. The original four-arm joint-training requirement is superseded by the focused QAT comparison; new GRACE training is optional. Further image-budget expansion is deferred.
 
