@@ -45,6 +45,9 @@
 | | CKA (Kornblith et al.) | ICML 2019 | | Ref | Prereq | Representation similarity — foundation for RCKA |
 | | LSQ (Esser et al.) | ICLR 2020 | | Ref | Prereq | Learned step-size quantization — foundation for GRACE QAT |
 | | Information Bottleneck (Tishby et al.) | 2000 | | Ref | Prereq | Theoretical framework for adaptive IB controller |
+| **Phase 3 — Token reduction / video adapter design** |||||||
+| 13 | [LLMC+: Benchmarking Vision-Language Model Compression with a Plug-and-play Toolkit](https://arxiv.org/html/2508.09981v2) | arXiv 2025, v2 | Dec 10, 2026 | Skim | Background | Targeted §§2.3/3.4 and Tables 6–7 plus pinned toolkit source inspection: temporal segmentation and reduction are separate; realized retention and selector cost matter. [Design/source mapping](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/static_pilot_review_and_video_design_20261210.md#llmc-literature-and-implementation-lessons). Agent-assisted reading; no new reproduction. |
+| 14 | [FastVID: Dynamic Density Pruning for Fast Video Large Language Models](https://arxiv.org/abs/2503.11187v3) | NeurIPS 2025 | Dec 10, 2026 | Skim | Noted | Abstract plus LLMC implementation inspected: temporal segments and salient/context feature aggregation inform bookkeeping. FastVID is distinct from FastV; inspected LLMC path requires LLaVA-OneVision/SigLIP/FP16, so it is not a direct BF16 Qwen3-VL adapter. No implementation or benchmark expansion selected. |
 
 ---
 

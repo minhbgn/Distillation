@@ -70,3 +70,4 @@ secrets.json
 
 # Retired initial learning sandbox
 /distillation_sandbox/
+/logs/

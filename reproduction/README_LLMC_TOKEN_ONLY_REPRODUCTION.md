@@ -1,8 +1,24 @@
 # LLMC reference preparation and direct QAT integration plan
 
-**Current revision: 2026-12-04 (Asia/Singapore).** Task status lives in [the canonical checklist](../plans/todo_plan.md); [to_do.md](../to_do.md) is its entry point. This document records the LLMC-specific reuse/consolidation route and how it supports the immediate research objective. The November plan is preserved below as historical evidence, including its original commands and paths.
+**Current revision: 2026-12-10 (Asia/Singapore); 4 December baseline plan retained below.** Task status lives in [the canonical checklist](../plans/todo_plan.md); [to_do.md](../to_do.md) is its entry point. This document records the LLMC-specific reuse/consolidation route and how it supports the immediate research objective. The November plan is preserved below as historical evidence, including its original commands and paths.
 
 ## 1. Immediate objective and order of work
+
+**10 December video-adapter design update:** at the user's request, reviewed
+LLMC's token-reducer interface, VideoLLaVA/Qwen wrappers, FastV, DART, FastVID,
+HoliTom and lmms-eval bridge at fork `b765ab119b8001699ab9cb78c6914ea139488833`
+(upstream base `86f564ddb1d6548b228c67a10509a4ed7264345c`), plus targeted
+LLMC+ video-paper sections and the FastVID abstract. The [GRACE result review
+and video design](GRACE/experiments/qat_w8a16_fastv_576_seed42/static_pilot_review_and_video_design_20261210.md#llmc-literature-and-implementation-lessons)
+maps source lessons to the proposed Qwen3-VL/packed-W8 adapter. Reuse explicit
+model/input metadata, selectors separated from execution, temporal bookkeeping
+and cache-safe probes. Do not assume LLMC's contiguous-span hooks, single-token
+prefill heuristic, legacy cache API, SigLIP/FP16 FastVID path or Qwen2.5 image
+configuration support our timestamped/chunked video inputs. FastVID is distinct
+from FastV. Keep any future toolkit bridge in parent-owned integration planning,
+with exact source/selector contracts and independent environments. No LLMC code,
+Gitlink, dependency or benchmark run changed. This is design inspiration, not
+an initial toolkit handoff, toolkit integration or published-result reproduction.
 
 **Supervisor requirement, as reported by the user on 4 December:** research and choose a representative visual token reduction **or sparse attention** algorithm for direct integration into the existing QAT pipeline in GRACE. The student wants to understand representative methods fundamentally, share ideas, and have the local agent develop competing hypotheses and a conditional implementation/experiment workflow with them.
 

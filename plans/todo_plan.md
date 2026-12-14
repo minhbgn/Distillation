@@ -1,7 +1,7 @@
 # FYP To-Do Plan
 
 **Created:** 2026-08-14 (Week 1)
-**Last updated:** 2026-12-08 (Asia/Singapore)
+**Last updated:** 2026-12-14 (Asia/Singapore)
 **Selected baseline:** GRACE (ICML 2026) — decision made 2026-08-20 after PhD candidate discussion
 **Current implementation target:** completed **576-cap / 4,096-total-token CE-only LoRA-QAT W8A16** export, initialized from the released BF16 SFT checkpoint (`GRACE-BF16`); validate compact W8 execution before inference-only token reduction. Reuse the completed W4 token-reduction study as historical reference. LoRA-GRACE/distillation is deferred until LoRA-QAT integration is established.
 **References:** `1_initialization_plan.md`, `2_reproduction_plan.md`, `have_done.md`, [approved proposal](3_llmc_grace_proposal.md), [reading guide](llmc_qat_reading_guide.md)
@@ -18,21 +18,256 @@
 
 ## Current focus — W8A16 Approach A1 and bounded video evaluation, 2026-12-08
 
-The latest user decisions select **post-quantization static FastV, followed by dynamic FastV, DART and SparseVLM on frozen LoRA-QAT W8A16**, beginning with export/runtime validation and no-pruning correctness. This supersedes the W4-first and algorithm-not-yet-selected wording below. The [experiment plan](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/README.md) records notebook Entry 004, packing gates, method fidelity and tests; the [implementation handoff](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/IMPLEMENTATION.md) records local checks and proposed manual commands. Static implementation is local; no server run is claimed.
+**14 December joint monitoring.** [Attach the ntfy watcher](../scripts/README_watch_postquant.md)
+- [x] Added exit-only monitoring and silent resume detection for joint 002.
+  Moved the monitor, tests and guide to the parent `scripts/` directory.
+  All 26 parent script tests passed, including 11 watcher tests. Deployment
+  and live ntfy delivery have not been tested on the server.
+
+**13 December joint evaluation update.** [Joint image and video run guide](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/joint_run_20261213.md)
+
+- [x] Implemented global video selection, temporary prefix replay for dynamic
+  FastV, cached DART and both SparseVLM variants, recovery and joint export.
+  Verified the two Static 004 controls across all 1,305 sampled questions.
+- [x] Reproduced the server preflight failure locally and separated the parsed
+  W8 report from the optional video gate path. Added a regression test for
+  initial check, missing gate, launch preparation and resume.
+- [x] Investigated the 13 December step 2 embedding failure before reducer
+  execution. Added independent matched-shape BF16 vision controls, an FP32
+  check and native layer diagnostics. The server cause remains unconfirmed.
+- [x] Reviewed the user-run [joint 002 gate](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/joint_run_20261213.md#vision-checks-for-the-second-attempt).
+  The terminal reported all four methods and a pass. The supplied vision
+  JSON passed local validation. Native BF16 shapes diverge from block 0,
+  including with reduced-precision reductions disabled. Matched shapes agree
+  exactly. Retain the Static 004 single-group protocol and preserve joint 001.
+- [ ] Evaluate 28 image and 20 video cells in one queue. Review 113,200
+  requests, realized retention, replay cost, memory, cutoffs and weighted
+  estimates. The image-only launch below is superseded for this joint run.
+
+**13 December image smoke reviewed and full image run prepared.**
+[Evidence, commands and restart procedure](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/image_smoke_review_20261213.md)
+
+- [x] Verified 51 payloads, both matching passed GPU gates, 6/6 cells and 18
+  scored MMStar requests. Three rows per arm are insufficient for quality claims.
+- [x] Prepared a separate full-image controller for the four new methods.
+  The user chose matched static 004 controls. Local CPU tests covered
+  interruption, changed GPU count, scored-prefix restore and lossless audit.
+- [ ] After reviewed synchronization and GPU budget approval, check server
+  assets, then launch 28 cells on the available matching A100s. Start with
+  0,1,2,4 if available. Stop and resume on the remaining devices as needed.
+  Review all 107,980 requests, cutoffs and cross-run timing limitations.
+
+**13 December static FastV 004 review.** [Results and proposed GPU packet](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/static_004_review_20261213.md)
+
+- [x] Verified 190 transferred payloads, 24 completed cells, 12 matched pairs
+  and 56,600 packed requests. All 49 frozen sources match the export and
+  GRACE `9d9d6b9`. Only the matrix runner differs at review HEAD.
+  Parent BF16 and static video gates passed. Raw predictions remain server-side.
+- [x] Static r50 loses 1.89–6.20 pp on every supported image suite. SEED-Bench
+  image accounts for more than the entire net image time saving. Sampled
+  video model speedups are 1.25–1.99×. Review ScienceQA and Video-MMMU
+  comprehension/adaptation cap hits before quality claims.
+- [x] After budget approval, run a fresh dynamic-inclusive W8 gate, the
+  supplemental feature gate bound to it, then a six-cell MMStar smoke on
+  one A100. Review the curated return before any expansion. Compare actual
+  selection, recomputation, length, memory and timing.
+- [x] After image review, [design video adapters for DART and SparseVLM](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/IMPLEMENTATION.md#next-implementation-work-for-video).
+  Test global DART pivots and quotas, then fixed SparseVLM ranking and
+  adaptive pruning with recycling across streamed prefill chunks.
+- [ ] Validate each video method with reference fixtures and a separate
+  correctness gate before any video benchmark. Include dynamic video replay.
+
+**Earlier 13 December static FastV export:** user terminal evidence for
+`postquant_static_004_20261213T050159_935831Z` records 24 completed cells,
+190 verified payloads and 58 MiB on disk. Preserve this export. The server
+reported verification of the original completion hashes. Local receipt,
+full source comparison, quality and speed analysis remain pending.
+The [handoff](../reproduction/GRACE/evaluation/docs/README_run_audit_handoff.md#full-static-image-and-video-results)
+now covers binary telemetry and staged-byte checks. Resolve pending local
+GRACE work and coordinate synchronization before transferring the reviewed
+bundle. No new inference is needed.
+
+**12 December multi-GPU dispatch:** checked all implemented QAT/token methods.
+The general matrix already supports `--gpus 0,4`; the full static image/video
+packet was single-GPU and now supports explicit GPU lists / `GPUS`, one
+baseline/FastV suite pair per device, longer estimated pairs first and shared
+pending work. This balances whole jobs, without per-question sharding or an
+exact equal-runtime guarantee. Added matched-device metadata checks, partial
+pair resume affinity, serialized completion/summary writes, failure cancellation
+of owned workers and fresh-output override; historical pilot protocols stay
+single-GPU. **81 targeted CPU tests: 80 passed / one existing pinned Video-MMMU
+test skipped (35.069 s)**. Shell syntax/CPU plans and unchanged ten W8-critical
+hashes pass. [Guide/current CPU plans](../reproduction/GRACE/evaluation/docs/README_token_reduction_parallel.md),
+[source-hashed receipt](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/local_parallel_evaluation_cpu_validation_20261212.json).
+Two GPUs multiply the wall-budget GPU-hour upper bound; no extra GPU budget/run
+or synchronization is requested here. Keep active server checkout/evidence
+intact; new packet sources require fresh protocol/output after results review.
+No server execution, GPU tests, commit, sync or Gitlink change was performed.
+
+**12 December final two CPU preparations:** implemented the requested fair-work
+comparison and hypotheses/decision criteria. A standalone standard-library
+reader reconciles actual per-layer token counts and total decoder work,
+including every dynamic prefix; reports selector seconds/calls, length-bin
+timing, quality/cutoffs and paired actual/fixed-output/memory ratios; and marks
+missing methods/evidence. Equal-work checks require per-question layer vectors
+and output lengths to agree. A hashed proposed plan records four hypotheses,
+fixed original-input bins and two explicitly unapproved tradeoff screening
+profiles. Screens require all seven image suites and preserved numerical
+prerequisites; no pooled quality decision, winner, gate promotion or new GPU
+authorization. Historical and already-running results are not retrospectively
+preregistered. **124 targeted CPU tests run: 123 passed / one existing pinned
+Video-MMMU harness test skipped (41.394 s)**, including observed decoder-shape
+accounting for all six methods. Three historical bundles exercise the new
+reader without changing their evidence; current server results remain pending.
+[Current command and limitations](../reproduction/GRACE/evaluation/docs/README_method_comparison.md),
+[source-hashed CPU receipt](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/local_method_comparison_cpu_validation_20261212.json).
+No runtime/gate/dependency, LLMC, server checkout or Gitlink changes, server/GPU
+execution, commit or synchronization occurred in this task.
+
+**12 December local review and reference validation:** completed the user's two
+requested follow-ups while server FastV results remain pending. Added a
+standard-library audit-bundle reviewer with paired per-suite scores/cutoffs,
+actual budgets, latency components, equal-output profiles, peak-memory ratios
+and explicit evidence gaps. It verifies transferred integrity and suppresses
+unsupported pairing; historical failed/pending cells remain diagnostic.
+Added a separate tiny-model reference with independent selectors, rank,
+recycling, decoder assembly, M-RoPE/group/DeepStack tracking and all-layer K/V.
+Automatic meta-validation passes **24 clean controls** (three methods,
+eager/SDPA, FP32/BF16, feature seeds 42/81) and detects **all 12 exercised
+faults**, including corruption of the reference itself against native controls.
+An isolation test disables production decoder/layer/attention forwards,
+selectors, grouping, DeepStack helper and DynamicCache. **109 targeted tests
+run: 108 passed and one existing pinned Video-MMMU harness test skipped,
+42.125 s**. Three historical bundles were reviewed locally without inference;
+these do not represent new server results. See the
+[current commands/scope](../reproduction/GRACE/evaluation/docs/README_cpu_review_and_reference.md)
+and [saved self-validation](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/local_feature_reference_self_validation_20261212.json).
+This supplies bounded CPU correctness/fault-sensitivity evidence, not a proof
+of all possible faults, pretrained CUDA validation or a quality/performance
+pass. Production runtime/gates, LLMC, server checkout and exact Gitlinks were
+not changed by this task; the pre-existing GRACE HEAD is ahead of the parent
+pin. No server/GPU execution, commit, synchronization or new GPU request occurred.
+
+**Latest user signal, 11 December:** step 3 implementation is complete and the
+FastV server run is in progress, awaiting results review. The user explicitly
+authorizes local DART/SparseVLM implementation during this wait, superseding
+earlier step-4 implementation pauses below. Added independent `dart`,
+`sparsevlm_fixed` ranking ablation and `sparsevlm` rank-adaptive successive
+pruning/recycling paths in GRACE, plus explicit method settings, supplemental
+gate, matrix dispatch and numeric audit handoff. Pinned original authors'
+commits/licenses and synthetic reference outputs; documented paper/code and
+Qwen3-VL transfer differences and actual versus nominal budgets.
+**95 targeted CPU tests: 94 passed, one existing pinned Video-MMMU harness test
+skipped (35.372 s)**, using random models including BF16/eager/SDPA. All ten
+existing W8 gate-critical files match HEAD; no new production dependency,
+kernel, export, training or LLMC changes. Matrix runner/collector hashes do
+change; keep active server checkouts and historical protocols intact.
+[Method guide and current CPU plan command](../reproduction/GRACE/evaluation/docs/README_feature_reduction.md).
+[Source-hashed local receipt](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/local_feature_reduction_cpu_validation_20261211.json).
+New-method pretrained CUDA correctness, quality and performance remain pending
+after FastV results review and manual packet/budget approval. No server/GPU
+execution, synchronization, commits or scientific pass is claimed.
+
+**Current correction, 10 December independent reference v2:** the returned
+`_003` report shows zero error in all six prepared tensors and passed native/r100
+parity, but all 16 full-prefix replays fail and global selected IDs differ.
+The old reference changes 512/512/143 prefill into a 1,167-row operation, one-token
+decode into growing full-prefix passes, and contiguous cached K/V into transposed
+uncached views. The new explicit reference contract independently reconstructs
+every query's prefix with matching shapes/layout and original positions/DeepStack;
+it uses no production decoder/layer forward, DynamicCache, adapter mask helper or
+selector. Exact global IDs, eight greedy outputs and `.03/.03` logit replay remain
+blocking. Old full-prefix results stay visible as nonblocking cross-shape
+diagnostics; old failed reports are not promoted. Reader/export require v2 proof,
+reference query shapes, complete features and matching selection bitsets.
+**204 available CPU tests pass in 39.010 s**, including both retentions at seven
+lengths, returned 1,080-visual/87-text geometry, actual SDPA shapes/strides/masks/GQA,
+bitwise eight-step CPU logits, matched final normalization rows, FP32 full-prefix graph equivalence and injected
+failure/missing-proof checks. Two real pinned-harness tests are unavailable.
+[Preserved failure](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/server_video_reference_failure_20261210_141157.json),
+[v2 validation receipt](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/local_postquant_reference_v2_cpu_validation_20261210.json).
+After reviewed synchronization, the combined launcher now selects fresh `_004`
+with the user's existing 72-hour ceiling and two-hour video gate. Preserve all
+three earlier failed packets; original parent-critical sources and runtime
+baseline/precision are unchanged, so no routine W8 gate/image-pilot repetition.
+Actual CUDA v2-reference agreement, individual old-error contributions, video
+speedup and quality remain unverified. No agent server execution or synchronization.
+
+**Historical hold, 10 December, 22:12 SGT:** the next user run passes fixture 0's
+full-retention comparison and fails its grouped independent feature/selection/
+replay check. Requested the existing report's numerical branches without another
+GPU invocation. Do not infer its cause or relax thresholds from the traceback.
+Local thorough review adds actual gate-function BF16 video-encoder/replay tests,
+missing-DeepStack and injected-step failure checks, complete six-tensor feature
+proof and explicit component/step diagnostics. Current numerical failure remains
+unresolved until the saved evidence arrives; hold previous retry advice, preserve
+the failed `_003` protocol and select a fresh source-bound output after diagnosis.
+Final local review: **202 available CPU tests pass in 51.509 s**; two real pinned
+harness tests are unavailable. [Review receipt](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/local_postquant_independent_review_cpu_validation_20261210.json).
+
+**Latest video gate status, 10 December:** user-supplied `_002` attempt
+`20261210T132859_536017Z` fails at fixture 0 with eight matching greedy tokens
+but 16.45–59.79% failing BF16 logit elements at the unchanged `.01/.01`
+tolerance. Preserve the [numeric excerpt](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/server_video_noop_failure_20261210_132859.json)
+and failed protocol/bundle. Local tracing confirms that additive masks changed
+SDPA/GQA dispatch relative to native Qwen3-VL. Adapter masks now follow the
+pinned native helper at each layer's physical cache offset; independent full-prefix
+and scoring references also match native unpadded dispatch. **55 focused CPU
+tests pass**, including regressions that fail before correction and actual
+SDPA/GQA comparisons at six real chunk boundaries. Random-model CPU BF16
+eight-step traces are bitwise equal after correction; server causal isolation,
+CUDA/pretrained equivalence, performance and quality are still unvalidated.
+[Source-hashed receipt](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/local_postquant_sdpa_dispatch_fix_cpu_validation_20261210.json).
+The unchanged combined launcher now targets fresh `postquant_static_003` after
+reviewed synchronization; preserve `_001`/`_002`. No original W8 gate-critical
+source, numerical tolerance, baseline or dependency changed, so the parent W8
+gate/image pilot need no routine repetition. The separate video gate must pass
+before dispatch. The user has selected the 72-hour ceiling in repeated manual
+commands; historical pending-budget language below is superseded by that choice.
+
+The latest user decisions select **post-quantization static FastV, followed by dynamic FastV, DART and SparseVLM on frozen LoRA-QAT W8A16**, beginning with export/runtime validation and no-pruning correctness. This supersedes the W4-first and algorithm-not-yet-selected wording below. The [experiment plan](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/README.md) records notebook Entry 004, packing gates, method fidelity and tests; the [implementation handoff](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/IMPLEMENTATION.md) records local checks and proposed manual commands. **10 December: reviewed supplied smoke `comparison.json` and `protocol.json`.** Both paired three-question MMStar rows report completion, zero cutoffs and exact r50 aggregate pruning; all 32 listed source hashes match locally. Fixed 32-token profiles average 1.129542/1.161887 seconds (baseline/FastV), so this smoke shows no speedup. Raw attempts/full gate remain absent; no benchmark quality/deployment claim follows. [Detailed review](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/smoke_review_20261210.md). Earlier failures remain historical evidence. No agent-operated server execution occurred. **Latest continue signal, 10 December:** the user supplied the partial-pilot comparison/protocol/health snapshot and authorized local implementation through the next meaningful human-validation point, minimizing GPU rounds and transfers. The [reviewed continuation packet](../reproduction/GRACE/evaluation/docs/README_static_fastv_followup.md) reuses six completed cells, evaluates eight pending image cells once, prepares representative-video evidence on CPU and returns one bundle for review. Full/video GPU evaluation and step-4 methods are not launched automatically. This sequencing supersedes earlier autonomous follow-on wording.
+
+- [x] **10 December smoke review:** inspected supplied `logs/comparison.json` and `logs/protocol.json`, checked 32/32 source hashes and timing semantics, and recorded completion/pruning/cutoff/timing evidence plus missing raw telemetry/gate/model/device audit limits. Preserve the existing gate/output/environment; do not rerun the smoke to satisfy the implementation trigger. The user's step 2 continue signal has now been received; local implementation evidence is recorded below.
+- [x] **10 December result-handoff QoL:** implemented a stdlib-only, user-run completed-matrix collector in GRACE, exporting curated numerical audit bundles to `reports/run_audits/UNIQUE_NAME/`. It verifies all completion-listed raw hashes, exact gate identity, summary/job/population/coverage binding; retains full available selector/cache/layer/fused-call telemetry and compact progress/request timing; filters sample content and private paths; refuses overwrite and oversized bundles. Added local transfer verification, stable Git line endings, exact current-smoke command, manual child-commit/parent-sync guide and root `AGENTS.md` workflow. **21 focused CPU checks pass** (18 exporter cases + 3 existing matrix-plan cases); no runtime/gate-critical source or dependencies changed.
+- [x] **10 December command simplification:** the collector now accepts just `python evaluation/audits/export_run_audit.py RUN_FOLDER`, resolves a single `smoke_N`/`full` child, finds the gate by exact saved hash in the surrounding output tree, generates a timestamped report name and verifies the written bundle. Ambiguous children stop explicitly; moved gates/custom names retain optional overrides and old command syntax remains supported. Updated current commands, plain-language explanation and root `AGENTS.md`. **27 focused CPU checks pass** (24 exporter cases + 3 matrix-plan cases); actual server export remains unverified and no numerical-runtime source changed.
+- [x] **10 December returned smoke bundle:** `reports/run_audits/paired_sdpa_bf16_v3_002_smoke_3_20261210T030214_924645Z/` verifies locally (22 transferred payloads). Reviewed packed-call evidence: 392/control and 394/FastV per question, all positive; no missing static FastV telemetry fields. Curated historical passed v3 gate records A100-SXM4-40GB. Preserve the observed 0.972162x fixed-profile ratio and equal 33.33% scores. Transfer verification is not an independent rehash of raw server artifacts/assets, rescoring or a new scientific gate. No smoke rerun or server execution was performed locally.
+- [x] **10 December, step 2 dynamic FastV:** user continue signal received. Implemented independently selectable `dynamic_fastv` with uncached full-prefix reranking, full original candidate pool, preserved M-RoPE/DeepStack, per-step selection/re-entry, total token-layer recomputation and selector/assembly telemetry. **106 CPU checks pass in 23.151 s**, including native 100% parity, forced re-entry/alignment, EOS/fixed-cap/request state, no KV writes, shared W8/static regressions, dynamic gate rejection and curated export. [Current method guide and proposed manual packet](../reproduction/GRACE/evaluation/docs/README_dynamic_fastv.md); [source-hashed CPU record](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/local_dynamic_fastv_cpu_validation_20261210.json). No training/export/kernel/server dependency changes. Old gate/results preserved; exact-source guards require a fresh v3 gate with `--check-dynamic-fastv` before dynamic GPU use. No GPU/remote execution or scientific quality/performance claim. Stop after step 2 for review; static pilot and DART/SparseVLM remain separate next-step signals.
+- [x] **10 December validation-file cleanup:** removed ten superseded individual CPU receipt files from the experiment root after consolidating all original fields/filenames/hashes into [one historical archive](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/archive/local_cpu_validation_history.json). Retained the current dynamic FastV receipt and all server failure/diagnosis evidence unchanged; updated 18 existing links and added navigation pointers. Archive payloads and original-file hashes verified against Git; no runtime, gate, source identity, experiment or validation status changed.
+- [~] **10 December, step 3 authorized:** prepared the [bounded static FastV pilot](../reproduction/GRACE/evaluation/docs/README_static_fastv_pilot.md) and one current `run_static_pilot.sh` launcher. Default 32 seeded single-image units per suite, all seven image suites, complete MMBench rotations, paired actual packed-W8 no-pruning and static r50/score-layer-1 cells. Freeze source indices/identities; require positive W8 calls and exact layer budgets; compare per-suite task-score deltas, actual generation latency and fixed-output runtime, preserving negative results. Proposed manual bounds: one A100, at most 640 scored requests + 168 profiling generations, 2-hour matrix timeout; stop dispatch on failure/cutoff. GPU work remains manual and requires the normal packet/budget review; no full sweep or video is authorized by this preparation. **131 CPU checks pass in 26.145 s**, including all seven evaluator mains with fake generation/non-prefix subsets, circular scoring, packed/pruning guards and report/export regressions; [source-hashed receipt](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/local_static_pilot_cpu_validation_20261210.json). Two pinned scorer files and existing import dependencies were restored only under `/tmp`; no production source guard or server dependency recipe changed. All 10 gate-critical files match step 2. Quality/runtime results remain pending.
 
 - [x] Document W8-first A1, completed-baseline reuse, representative-video protocol, actionable logging and local-agent autonomy. This is planning, not an experiment or passed validation gate.
+- [x] **10 December returned-pilot review:** six cells complete, eight pending; all 35 recorded source hashes match. HallusionBench delta 0 pp, MMBench −3.125 pp, ScienceQA −9.375 pp with one truncated/unresolved FastV answer. No worker errors; health snapshot is not a benchmark wall-time measure. Raw attempts/full original gate remain absent locally; exact cause awaits numerical/raw verification on the asset machine.
+- [x] **10 December minimal-run continuation implementation:** prepared a separate-output controller with immutable source/control import, original gate/environment/model/data/source guards, six reused cells and only eight new cells (256 scored + 96 profile generations; one 2-hour packet). Generation/scoring stay unchanged; explicit `record_and_continue` scheduling keeps cutoffs visible and quality pending. CPU-only five-suite video preparation verifies catalog references, selects seed-42 metadata/workload video clusters with inclusion weights, reconstructs Video-MMMU correctness from exact pinned helpers and backtests accuracy/model/request times at 5% without seed search. Failed/missing checks remain explicit; no video GPU readiness is inferred. Automatic complete-bundle export includes quality/video evidence and reuse receipts. **159 CPU tests pass in 29.905 s** plus six actual pinned scalar-helper checks. [Source-hashed receipt](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/local_static_followup_cpu_validation_20261210.json). No original source/gate-critical/kernel/training/server dependency change or remote/GPU execution.
+- [x] **10 December completed continuation returned/reviewed:** 114 payloads verify; all 40 recorded source hashes match locally. All 14 cells / 614 scored requests completed with six reused/eight new; positive packed-W8 calls, exact layer budgets and all 876 pruned cache-step records pass independent numeric checks. Descriptive image macro score 78.125→75.000% (−3.125 pp), median fixed-32 speedup 1.017x, five suites lose accuracy and two tie; the one ScienceQA cutoff remains. All five video backtests recompute from 4,280 transferred numeric records: only VideoMME and Adaptation pass both historical W4 accuracy/model-time checks. No request-time evidence or W8 video acceptance. [Review and source-hashed numeric receipt](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/static_pilot_review_and_video_design_20261210.md). No pilot rerun is needed.
+- [x] **10 December video adapter validation design:** proposed global layer-1 selection across chunked prefill, original M-RoPE/DeepStack, per-layer physical caches, shared adaptive spatial baseline and BF16 guards. User-requested LLMC inspiration is grounded in pinned model/reducer/evaluator sources and targeted LLMC+/FastVID reading; explicit phases avoid misclassifying one-token prefill tails. Proposed six engineering fixtures / one A100 / 2-hour packet, 34 generation passes plus small replay/vision/arithmetic checks; one curated return bundle. No video adapter code, toolkit integration, new GPU dispatch or scope expansion was implemented.
+- [x] **10 December user-authorized implementation:** user selected **static FastV first** and **one predetermined larger metadata-only video-subset revision**. Implemented global chunked video selection, per-layer physical KV caches, original M-RoPE/DeepStack and BF16 guards; paired deployed W8 r100/r50 across full supported single-image populations and five representative video suites. Revised TempCompass/Perception/Comprehension counts 600/270/285; original VideoMME/Adaptation 100/50 unchanged. All five historical 5% point backtests pass; original failures remain. Total 1,305 video questions/arm; historical paired W4 model cost 52.03 h is not a W8 forecast. [Current packet](../reproduction/GRACE/evaluation/docs/README_postquant_static.md) requires an explicit user GPU budget, runs one two-hour source-bound video gate before dispatch, stops for review on inconsistent medium-fixture speedup, reuses exact completed evidence and exports one lossless numeric bundle on completion/failure/budget stop. No repeated image pilot, remote/GPU execution, dependency/kernel/model change, commit or synchronization was performed. Local validation and unavailable pinned-harness checks are recorded in [the current CPU receipt](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/local_postquant_static_cpu_validation_20261210.json).
+- [ ] Manually review/synchronize the static packet and choose its GPU wall budget; run the bounded engineering gate or combined gate/full packet, return its entire curated bundle, then review numerical correctness, video subset uncertainty, accuracy loss/cutoffs and actual/fixed-output/model/request runtime before quality acceptance or further methods. Real pinned harness requests/scorers are exercised during CPU server preflight before CUDA; local fixtures alone cannot establish CUDA/pretrained-model correctness. The proposed 72-hour command is a reviewable ceiling, not an approved allocation or promised runtime.
+- [x] **10 December user-run CPU-preflight failure corrected locally:** TempCompass 600 and VideoMME 100 preflights completed; Video-MMMU Perception processed 270 requests but excluded all synthetic empty responses as `API Error`, then the strict scalar guard stopped before protocol freezing/GPU dispatch. Fixed only synthetic replies to nonempty `A`, retained invalid-score rejection with numeric failing doc IDs, and added the exact pinned parser/aggregate regression through a simulated harness API. **30 focused CPU checks pass in 8.740 s**. [Correction receipt](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/local_postquant_preflight_fix_cpu_validation_20261210.json). Same-command retry after reviewed synchronization; no output deletion, dependency/kernel change, GPU rerun or old gate replacement is required by this failure. Actual server harness retry and GPU evidence remain pending.
+- [x] **10 December next user-run policy error corrected locally:** all five synthetic harness preflights now complete (600/100/270/285/50); fixture preparation fails on missing `video_fps` inherited from an image-only pilot policy. Explicitly freeze 2 fps in the current spec and validate execution-policy inputs before harness/geometry work. Integrated CPU preparation now reaches all six fixture geometries and frozen job/protocol writes, then exercises the worker's actual adaptive input adapter with simulated assets, checking frame/grid pairing and context reserve. **62 focused CPU tests pass in 12.216 s**. [Policy correction receipt](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/local_postquant_video_policy_fix_cpu_validation_20261210.json). This failure still precedes protocol freezing/GPU dispatch; same-command retry preserves output and gate evidence. Real GPU numerical/performance/quality validation remains pending.
+- [x] **10 December gate initialization failure reviewed/corrected locally:** user supplied the child exception after `load_w8` returned: parent device/runtime identity fails before any fixture generation. Live capability is a tuple while saved JSON is a list; direct equality falsely rejects equivalent values. Shared worker/reader/export validation normalizes only that representation, records six field comparisons and still rejects actual GPU/capability/version drift with explicit values. **53 focused CPU tests pass in 16.902 s**, including simulated worker initialization and real-drift rejection through completion reading/export. [Correction receipt](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/local_postquant_environment_fix_cpu_validation_20261210.json). Failed `_001` attempt/protocol/bundle stay intact; current spec targets fresh `_002` under the same launcher. Ten original gate-critical sources are unchanged. A documented read-only saved-environment check can identify additional genuine differences without another model load; fresh GPU video gate and full benchmark results remain pending.
+
+- [~] **10 December, 12:39 SGT user-run pilot stop:** ScienceQA `fastv_r050` worker reports exit 0; the matrix stops intentionally on positive output-cutoff evidence. Exact count, cause and accuracy/runtime impact await comparison/protocol and health diagnostics. The completed-matrix exporter rejects this partial run; documented the [existing health/diagnostic transfer route and full/video prerequisites](../reproduction/GRACE/evaluation/docs/README_static_fastv_pilot.md#pilot-stopped-for-cutoff-review). Same-command resume reencounters the recorded cutoff. Preserve results; no cap/stop-rule changes, GPU rerun, video manifest acceptance or broader execution occurred. Full native image populations include unsupported multi-image MMMU rows; FastV video/chunked-prefill support and representative accuracy/time backtests remain separate required work.
 - [x] Correct the baseline plan per the user's 8 December clarification: the previous reduction matrix was **W4, not W8**. Its scores/timings cannot fill W8 control cells. Reuse W4 saved outputs for within-model representative-subset backtests, then freeze IDs for W8.
 - [ ] Run fresh matched **W8 accuracy/runtime baseline ablations**, including no pruning and the resolution/uniform/merge controls needed for comparisons. Reuse protocols/code, not W4 numerical results. Use the seven image suites and accepted representative video subsets; full video populations/broad sweeps remain separately bounded compute decisions.
 - [x] Implement opt-in static FastV in GRACE: selected-query scoring, ordered compaction, original M-RoPE, pending DeepStack gathering, request-local state and per-layer KV telemetry. CPU full-retention logits/generation and fixed-subset cached/uncached replay pass.
 - [x] Implement experimental compact W8 with FP32 learned scales and strict export/sidecar reconstruction; CPU signed-code/coverage/failure tests and offline FP16/BF16 A100 compilation pass. This is not CUDA or pretrained-model validation.
-- [ ] User-run bounded W8 conversion/static correctness gate, followed by a three-question paired image smoke; inspect returned reports before quality/performance conclusions. No GPU action has been executed by the agent.
-- [ ] After user-supplied evidence that static FastV has started on the server, implement **dynamic FastV, DART and SparseVLM** locally with independent self-checks, without another routine local implementation approval. Dynamic FastV first uses uncached prefix reranking; an irreversibly pruned static cache cannot restore discarded candidates. Pin DART/SparseVLM versions/licenses and test reference semantics; label partial SparseVLM ablations accurately. Keep GPU dispatch manual.
-- [ ] Select and freeze metadata-stratified, seeded question manifests: about **50 TempCompass**, **100 VideoMME (50 short + 50 medium)** from its existing 1,800-question population, and **50 per Video-MMMU split (150 total)**. Preserve prompts, scoring, preprocessing and exclusions; record video clustering, inclusion probabilities and expansion weights.
-- [ ] Backtest manifests against saved per-question baseline scores/timings without new inference. Every suite/split must pass **both accuracy and model-time extrapolation within 5% relative error**; apply the same rule to request-time estimates when reported. Report percentage-point accuracy error, uncertainty, coverage and timing comparability. Missing evidence is not a pass. Do not search seeds for favorable scores or silently relax the rule. Passing manifests become routine video evaluation populations; retain failed attempts and justify revisions.
+- [~] User-run bounded W8 conversion/static correctness gate, followed by a three-question paired image smoke. First diagnostic at 13:22 SGT on 8 December reached packing and failed `Expected one FP32 learned log_scale per group`. Local fix accepts saved FP16/BF16/FP32 logs and computes `exp(log_scale.float())` as the trainer does, retaining exact reconstruction and module coverage guards. 52 CPU tests pass, including real-exporter dtype regressions; a fresh manual server retry remains required. No GPU action was executed by the agent.
+- [~] User-reported second SDPA attempt, clean GRACE `8fcadd4`, failed at **13:35:53 SGT**, before pruning: 25,660/151,936 full-model logits fail the `.03/.03` comparison (max absolute error .34375). All 18 synthetic kernel and 14 sampled real-linear checks passed; reference no-pruning RMS is .000338. The completed W4 gate checks FP16 kernel arithmetic, not this whole-model BF16 contract. Preserve the [curated failure](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/server_sdpa_failure_20261208_053553.json). Failed-metric persistence, same-feature native/static, per-layer, actual-activation shadow-linear and precision-control diagnostics are implemented locally; **59 CPU tests pass**. Original threshold and failed status remain. Follow the [bounded diagnostic retry](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/IMPLEMENTATION.md#full-model-sdpa-parity-failure--8-december-1335-sgt); no confirmed packed-kernel/SDPA root cause or passed W8 gate yet.
+- [x] Review the supplied third diagnostic at **16:18:43 SGT**, source hashes matching GRACE `e59a127`: all 196 CUDA reconstructed weights, same-feature packed native/static outputs and roundtrip features are bitwise exact; eight greedy tokens match. Dense default/full-accumulation logits themselves fail `.03/.03` (RMS .076689); packed/default RMS is .067270 and packed/full-accumulation remains failing at .071093. All five retained actual-activation probes pass against full accumulation, while nine linears fail against default dense reduction. This identifies a large BF16 reduction contribution, not a passed gate or complete all-196 arithmetic proof. Preserve the [curated diagnosis](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/server_sdpa_diagnosis_20261208_081843.json).
+- [x] User approved and local code implements [FP32-oracle v2](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/IMPLEMENTATION.md#approved-fp32-oracle-v2-implementation): independent FP32 references for every real packed-linear invocation at prefill/decode, unchanged local tolerances, strict same-backend FastV/cache checks, separate dense/packed drift and explicit unevaluated quality status. Synthetic cases add actual decoder dimensions, zero/cancellation and ragged/decode/prefill shapes. **66 CPU tests pass in 19.866 s**; [source-hashed record](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/archive/local_cpu_validation_history.json). Matrix guards require the v2 contract and matching precision settings; original failed reports remain untouched and ineligible. No retraining, re-export, kernel or dependency changes.
+- [~] User-run v2 gate at **17:24:24 SGT**, source `7bbf1c0`, passes **196 real modules / 1,764 actual linear calls** and all adapter checks: bitwise native/static and three pruned cache replays, eight matching greedy tokens, feature roundtrip and repeat state. Static FastV executes at 45/90 retained visual tokens after layer 1. **Only synthetic kernel checks block acceptance**; their per-case details were omitted by the compact exporter. Preserve the [curated failure](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/server_v2_synthetic_failure_20261208_092424.json). Exporter fixed locally; 25 targeted CPU tests pass. Extract failed `kernel_checks` from the existing full server report using the [JSON-only command](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/IMPLEMENTATION.md#v2-synthetic-kernel-failure-review--8-december-1724-sgt); **no new GPU run yet**. Classify dtype/shape/pattern/error before any kernel/test correction. Packed matrix acceptance remains blocked; independent preparation can continue. No retraining indicated.
+- [x] Classify the same 17:24 SGT failure using the subsequently supplied full report: **56/58 synthetic cases pass; both failures are FP16 random 6,144→2,048 tests**, M=33/577 with 1/67,584 and 3/1,181,696 mismatches at `.002/.002`. All 29 BF16 synthetic cases and 1,764 real BF16 calls pass. See the [full-report review](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/server_v2_fp16_case_review_20261208.md). The current loader uses BF16; a separately enforced/versioned BF16-only contract is proposed, not approved or implemented. Exact FP16 numerical cause and quality impact remain unproven. Gate stays failed; no new inference, threshold change or retraining indicated.
+- [x] User approved the BF16-default scope with explicit `--allow-fp16` opt-in. Implemented `w8_fp32_oracle_v3_dtype_scope`: default false rejects FP16 activations/autocast/exports; gate and matrix persist/match the precision policy. Opt-in permits FP16 and requires both synthetic suites, preserving all failures. Model loading remains BF16. **73 CPU tests pass in 27.728 s**; [validation record](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/archive/local_cpu_validation_history.json). The [current packet](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/IMPLEMENTATION.md#current-bf16-default-v3-packet--8-december) supersedes earlier v2 commands. Fresh user-run v3 GPU gate must pass before paired static smoke; no GPU run, threshold relaxation, GEMM arithmetic change, retraining or re-export occurred. Old reports remain failed.
+- [~] User-supplied **18:05 SGT** smoke traceback passes v3 gate/model validation and dataset checks, then fails `Wrong training initialization` before any matrix worker. The validator compares saved/current absolute initialization paths; the curated W8 recipe records the old account root. Local fix accepts relocation only with matching configured/recorded initialization SHA256 **and actual current initialization weight hash**, returning/storing a provenance receipt. All other guards remain. **81 CPU tests pass in 25.285 s**; [record](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/archive/local_cpu_validation_history.json). Follow the [CPU check and fresh smoke retry](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/IMPLEMENTATION.md#export-initialization-preflight-fix--8-december-1805-sgt). Actual server recipe/hash verification remains pending; full v3 metrics were not supplied. Existing matching gate is reusable because no gate-critical source/model/precision changed. No GPU execution or metadata rewriting occurred; static-worker start trigger remains unsatisfied by controller preflight alone.
+- [~] Subsequent user traceback reaches matrix environment recording after source/export preflight, then fails `PackageNotFoundError: lmms-eval`. The pinned source import was already checked; the active Python lacks distribution metadata. Documented [targeted editable-registration repair and CPU metadata check](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/IMPLEMENTATION.md#lmms-eval-metadata-repair-after-migration--8-december) using the existing checkout, no dependency resolution or numerical-runtime change. Server repair remains user-operated/unverified; no agent installation, GPU run or new runtime code. Static worker has still not been shown to start.
+- [x] User reported missing `qwen-vl-utils` metadata and requested one user-run automatic package-repair sweep. Implemented [Bash entry point and guide](../reproduction/GRACE/evaluation/docs/README_migration_packages.md): inventory all runner metadata/core imports, repair missing/moved editable registrations or pinned distributions with `--no-deps`, recover known import/gate versions, preserve registered versions, and aggregate failures into ignored reports. `--check` is read-only; `--all-requirements` includes the wider snapshot. **92 CPU tests pass in 17.242 s**, including 11 mocked-install policy tests; local real `--check` made no installations/version changes. Server repair remains manual/unverified. No file/model/dataset migration audit, GPU validation or gate-critical source change is claimed.
+- [ ] After shared runtime correctness is resolved and user-supplied evidence confirms static FastV has started on the server, implement **dynamic FastV, DART and SparseVLM** locally with independent self-checks, without another routine local implementation approval. Dynamic FastV first uses uncached prefix reranking; an irreversibly pruned static cache cannot restore discarded candidates. Pin DART/SparseVLM versions/licenses and test reference semantics; label partial SparseVLM ablations accurately. Keep GPU dispatch manual.
+- [x] **10 December frozen candidates returned:** metadata/workload-stratified seed-42 manifests contain **50 TempCompass**, **100 VideoMME (50 short + 50 medium)** from 1,800 questions, and **50 per Video-MMMU split (150 total)**, with video clustering, question inclusion probabilities and expansion weights. Selection is complete; routine W8 acceptance is pending.
+- [~] **10 December backtests executed/recomputed:** all five model-time estimates pass 5%; accuracy passes only VideoMME (+0.813% relative error) and Adaptation (+2.963%). TempCompass +11.920%, Perception −17.088% and Comprehension −40.728% fail. Every suite/split must pass **both accuracy and model-time extrapolation within 5% relative error**; request-time estimates remain unassessed because none were recorded. Preserve percentage-point errors, conditional uncertainty/coverage limitations and W4-to-W8 timing boundaries. Do not search seeds or relax thresholds. Retain all failed candidates; human acceptance and a video adapter gate are required before routine W8 evaluation.
 - [ ] Reuse historical VideoMME sampling helpers where suitable, preserving the old 25+25 manifest. Fresh timing discrepancies of 15–17% mean same-run fit is not a guarantee for new W8/method timings. Raw per-question artifacts are absent locally; obtain user-operated server analysis/compact evidence rather than regenerating full runs.
 - [x] Implement readable per-attempt progress, warning/error/traceback capture and 30-second CPU heartbeats in the gate/matrix workers; retain per-question telemetry and compact result summaries. Add a read-only local health command detecting stale/missing evidence, PID reuse and lack of stage progress; all raw logs/snapshots stay in ignored experiment folders. CPU-tested, not server-validated. See the [manual monitoring workflow](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/IMPLEMENTATION.md#logging-and-health-checks-without-agent-server-access).
 - [ ] User-run health workflow: launch manually, inspect progress/health and GPU activity, return a compact snapshot plus relevant log tail/source IDs for local analysis. Liveness does not certify correct computation. Do not retrofit a running job or automatically restart/terminate from health flags.
-- [~] Develop locally and analyze supplied evidence autonomously within agreed A1 scope; initial static code/CPU checks/manual packet exist. The user operates the protected server. Existing boundaries for GPU work, scope/baseline or substantial dependency changes, commits/pushes and destructive actions remain. No video subset has been selected or validated and no server execution has been observed.
+- [~] Develop locally and analyze supplied evidence autonomously within agreed A1 scope. The BF16 W8 gate and completed static image pilot now have returned audit evidence; dynamic FastV GPU validation and DART/SparseVLM remain pending. The user operates the protected server. Existing boundaries for GPU work, scope/baseline or substantial dependency changes, commits/pushes and destructive actions remain. Five video subset candidates are frozen; two pass historical W4 backtests, none has W8/video adapter acceptance.
 
 ## Previous focus — supervisor priority and learning-led collaboration, 2026-12-04
 
