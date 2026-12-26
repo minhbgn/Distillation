@@ -1537,3 +1537,234 @@ Moved the watcher, its tests and runbook to the parent `scripts/` directory
 at the user's request. Both submodule pins remain unchanged. All 26 parent
 script tests passed, including a new check for launching the monitor outside
 the project working directory. No active evaluation was interrupted.
+
+### 2026-12-15 · Joint 002 SparseVLM failure and local 003 recovery checks
+
+At parent `08d4c56`, GRACE `9f3650a` plus local changes and LLMC `b765ab1`,
+the supplied traceback reaches the explicit 256 MiB priority guard. The
+failed suite, index, actual matrix shape and completion counts are unknown.
+[Recovery guide and evidence](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/joint_recovery_003.md).
+All 22 focused tests passed, including synthetic cross-protocol interruption,
+combined export, exact priority parity and rank at 268,531,200 bytes. In a
+broader 113-test run, 110 passed, the pinned Video-MMMU parser test skipped,
+and two TempCompass tests required the absent lmms-eval v0.7.1 checkout.
+No server actions, actual checkpoint migration or benchmark claims.
+
+### 2026-12-16 · Joint 003 interim evidence collection
+
+The user reports ongoing GPU evaluation with adaptive SparseVLM on
+Video-MMMU perception still pending. Local parent `38dfb0c`, GRACE
+`e296d29`, LLMC `b765ab1` with local planning and diagnostic additions.
+[Standalone snapshot](../reproduction/GRACE/evaluation/audits/snapshot_joint_progress.py)
+keeps the 002/003 protocols separate and links the verified 004 controls.
+All 190 Static 004 files verified and the 24 summary rows cover 56,600
+requests. Nineteen local CPU tests passed for health, queue and snapshot
+handling, including held locks, torn tails, later appends and corruption.
+No joint score, GPU timing, transfer or new run was observed here.
+The diagnostic cannot replace the final joint audit.
+
+### 2026-12-17 · Completed A1 results review
+
+[GRACE analysis and evidence checks](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/a1_results_20261217.md)
+and [72-cell table](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/a1_results_20261217.csv).
+Local parent `b3474d9`, GRACE `581a7f3`, LLMC `b765ab1`. Reverified 190 Static 004
+and 674 Joint 003 payloads. Checked all 56,600 control and 113,200 follow-up
+records for the frozen packed QAT W8A16 comparison. Reproduced the video
+sensitivity analysis, including the two oversized questions. No direction
+reversed on exclusion. Reduced arms lost 33 of 35 image score comparisons.
+Adaptive SparseVLM gained 10 net correct answers on sampled Video-MMMU
+perception and lost 13 on TempCompass. Its observed request speedups were
+1.630× and 0.289× respectively. Results depend on sampling, output length
+and cross-run conditions. Local CPU review only. No independent rescoring
+of private outputs or rehashing of original assets.
+
+### 2026-12-17 · Historical W4 and A1 runtime review
+
+[Analysis](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/w4_w8_runtime_review_20261217.md)
+and [manual evidence transfer](../reproduction/GRACE/evaluation/docs/README_w4_audit_handoff.md).
+Checked the existing 120-cell W4 summary and 10-cell timing inventory, with
+all 37 historical source entries accounted for at GRACE `4a77caf` including
+the archived pre-relocation files. Four shared image populations had identical
+unpruned prefill row totals. Model time averaged 538.5 ms for W4 and 177.2 ms
+for W8. Identical layer counts for W8 static FastV and fixed SparseVLM still
+gave 155.6 and 238.2 ms. CPU singleton gather checks preserved features and
+positions. All 72 focused CPU tests passed at GRACE base `581a7f3` with the
+local collector changes. No new GPU measurements or server transfer.
+
+### 2026-12-17 · Returned W4 traces and W8 follow-up integration
+
+[Measurements and implementation](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/retention_runtime_20261217.md)
+and [10% procedure](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/retention_followup.md).
+Parent `0246d71` with pending edits, GRACE `6071cb3` plus local changes,
+LLMC `b765ab1`. Verified 833 payloads from the user-operated W4 export.
+All 120 scored and ten separate timing totals matched. W4 r10 uniform and
+merge averaged 0.53 and 1.14 ms reduction time on the four shared suites.
+Implemented bulk image gathering, cached key reuse, fixed rank omission
+and nearest-distance selection. The original smoke sources remain pinned.
+The 28-layer tiny BF16 CPU fixture matched all five original image paths at
+r10 and r50 on logits, tokens and selection history. The isolated environment
+needed cached requests and pandas packages. Updated the synthetic source and
+policy fixtures after initial test failures. Final result was 99 passing
+and one skipped for missing pinned Video-MMMU source. No GPU launch,
+runtime improvement claim or new benchmark result.
+
+### EXP-018 · Optimized image evaluation at 10% retention · 17 December 2026
+
+[Results, audit limits and measurements](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/image_r010_results_20261217.md)
+from the user-operated [image queue](../reproduction/GRACE/evaluation/runners/run_postquant_images.py)
+at `--retention 0.10` without `--with-video`. Tested whether more aggressive
+pruning with optimized prefill saves model time. Export checkout `82974c2`
+was dirty. All 70 source receipts matched GRACE `cf25f3e` at parent `8ac9932`.
+Seed 42, 576-slot cap, SDPA, four A100-SXM4-40GB devices, released BF16
+and five packed W8A16 reducers, seven suites and 26,995 requests per arm.
+Local checks passed for 422 payloads and all 161,970 traces. The exporter
+checked the original gate binding before curation. Private predictions
+were unavailable for rescoring. Six cutoffs occurred on ScienceQA.
+Reduced W8 peaks were 2.81–2.84 GiB versus 4.17 GiB for BF16. DART was
+fastest among reducers at 177.2 ms against 181.4 ms for historical W8.
+Every reducer lost score against its 50% run. Timing spans different
+sessions. Recommend a bounded video-only check before a full queue.
+
+### 2026-12-17 · Dynamic FastV review and video-only scheduling
+
+The user chose the [full matched video run](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/video_r010_run.md)
+without a separate pilot. At GRACE base `cf25f3e` plus local edits,
+compared the upstream last-query rule against 32 uncached decisions at
+10% and 50% on synthetic Qwen3-VL. Replaced repeated host prefix copies
+with one append buffer. Five BF16 steps across a 512-token boundary
+matched fresh prefix logits and indices exactly. All 51 focused CPU
+tests passed. Of 47 additional tests, 44 passed, two needed the missing
+lmms-eval checkout and one skipped for absent Video-MMMU source.
+Verified the 7,830-request plan and tested detached command routing
+with mock workers. No GPU work or new benchmark measurements.
+
+### EXP-019 · Video pruning before pipeline optimization · 20 December 2026
+
+[Supervisor report and suite measurements](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/video_r010_results_20261220.md)
+from the user-operated [r010 video screen](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/video_r010_run.md).
+Measured whether nominal 10% visual retention reduces scored request time.
+Released Qwen3-VL-2B BF16 SFT and four packed QAT W8A16 reducers used
+850 matched questions each, seed 42, 2 fps, batch one, greedy SDPA,
+512-position prefill chunks and a 256-token answer limit on A100 40 GB.
+Python 3.11.18, Torch 2.5.1+cu121 and Transformers 5.9.0. The export recorded
+a dirty GRACE checkout at `95f8614`. All 70 source receipts matched at export
+and locally at `a0ec0ac` under parent `b1133cc`. Local integrity checks passed
+for 214 interim, 190 Static 004 and 674 Joint 003 files. Matched historical
+controls by question and prompt. No local raw prediction rescoring.
+
+Pooled accuracy was 55.88% for BF16, 54.82% for unpruned W8 and 48.35–53.06%
+for pruned W8. Peak allocated memory was 19.07, 17.80 and 5.61–6.42 GiB
+respectively. Adaptive SparseVLM led on summed request time at 1.76× / 1.77×
+versus BF16 / W8. Static FastV led after excluding the 50 comprehension
+questions with 184 reused responses across methods. Cutoffs affect comprehension
+and adaptation. Timing spans sessions. Review input preparation overlap next.
+Dynamic FastV remains deferred. No new inference during local review.
+
+**20 December · EXP-019 follow-up.** [Code review and paired outcomes](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/video_r010_correctness_20261220.md)
+at parent `37a369a`, GRACE `44c43b6`. Verified the three bundles and
+reconstructed the adaptive layer and cache counts for r10 and r50. Adaptive
+r10 had no imported answers and changed correctness on 137/850 questions
+versus unpruned W8. All 55 focused CPU tests passed. A synthetic perturbation
+showed that early visual features can influence logits after their positions
+are dropped. Private predictions remain unavailable for rescoring. No GPU work.
+
+### EXP-020 · CPU lookahead in GRACE video inference · 20 December 2026
+
+[Trial settings, per-question measurements and limitations](../reproduction/GRACE/experiments/video_inference_optimization/video_trial_20261218.md).
+The user-supplied summary from GRACE `a0ec0ac` reports status 0 after 29 min 4 s.
+Seed 42, BF16 SDPA, one A100 under the trial contract, two paired repeats
+on four fixed questions, natural EOS with a 256-token cap. Unscored throughput
+rose 18.6% for released BF16 and 13.1% for packed static FastV W8A16 at 10%.
+Peak allocated VRAM stayed at 19.06 and 5.99 GiB respectively. The last
+question accounted for about 96% of each saving. Local summary checks passed.
+Curated evidence review and same-suite validation remain open.
+
+### EXP-021 · Parallel video inference diagnostics · 20–21 December 2026
+
+The [operator-reported run and recovery procedure](../reproduction/GRACE/experiments/video_inference_optimization/recovery_20261221.md) cover five verified pairs from the 16-comparison schedule. The v1 controller corresponds to GRACE `809a6bd` locally. Server checkout and raw receipts await verification. The run used GPUs 2 and 4 under the A100-SXM4-40GB contract, 48 GiB RSS per worker and a 360-minute shared limit. The EXP-020 development fixtures, seed 42, BF16 SDPA and packed static FastV at 10% were retained. These comparisons were unscored.
+
+User-supplied timing ranges showed device-resident prompt features at 1.047× for BF16 and 1.137–1.149× for FastV, with +1.88 and +0.94 GiB peak allocated VRAM. These are concurrent measurements. The controller rejected append-KV before pair 6 because it ignored positive device time when CPU time was zero. No pair 6–8 GPU results were reported. Original outputs remain on the asset machine. Local recovery testing used synthetic evidence.
+
+**23 December 2026 · EXP-021 transfer verified.** The second run at GRACE `432152b` carried forward five pairs from `809a6bd` and completed append-KV and mask reuse on GPUs 2 and 4. The [returned manifest](../reproduction/GRACE/reports/video_inference_optimization/video_opt_tail_20261221T020531Z_20261221T024644_612921Z/manifest.json) records six completed pairs under the same unscored protocol. The local sync advanced Distillation to `23fa028` and GRACE to `6d4eb8b`, with LLMC unchanged at `b765ab1`. The parallel verifier checked all 13 payloads, including the separate EXP-020 lookahead comparison, and reported `incomplete 12 / 16 new comparisons`. This verifies the transferred evidence only. Raw outputs remain on the asset machine.
+
+The operator's worker traces show two independent BF16 parity failures on TempCompass 0 in pair 7. The reported `prefill-1024` logit vector had 38,979 mismatches in 151,936 entries (maximum absolute difference 0.09375). The failing `vision-2` feature comparison block had 370,980 mismatches in 1,048,576 entries (maximum absolute difference 1.5625). Both failures preceded profiling and timed windows. Pair 8 did not run. Keep the 512-token prefill and single-group vision controls pending review.
+
+**23 December 2026 · [Candidate review](../reproduction/GRACE/experiments/video_inference_optimization/review_20261223.md).** The local review checked 52 paired timing rounds across 13 comparisons and two methods. W8 static FastV throughput rose 13.75–14.87% with GPU-resident prompt features (+0.94 GiB peak allocated) and 9.67–9.77% with four Decord threads (unchanged peak). Both thread settings and features improved all eight request comparisons per method. Prioritize isolated confirmation and a same-device thread comparison. Lookahead needs within-suite testing because the final request supplied about 96% of savings. Append-KV helped mainly dense BF16. All timings are unscored. No GPU launch, benchmark change or promotion.
+
+**23 December 2026 · [Video trial profiler correction](../reproduction/GRACE/experiments/video_inference_optimization/README.md#reading-operator-times-in-v3).** Local changes on Distillation `23fa028` and GRACE `6d4eb8b` with existing planning and review edits. LLMC remained clean at `b765ab1`. Reproduced same-name CPU and CUDA event collisions with synthetic PyTorch events. The v3 collector preserves the device rows, uses host calls when available and avoids adding device durations from both views. A live CPU-only test with 94 annotated concatenations recorded 94 calls and positive host time on Python 3.13.14 with Torch 2.5.1+cpu. Single- and two-GPU plans agreed on trial digest `7dc3805dab1b1ba532ec30785dbd0e404aa515c56df832763d4a2aaaef5615d2`. The historical review verified and reproduced the same 52-row CSV byte for byte. The previous GPU summaries cannot establish which rows were overwritten. Confirm the new rows on the next approved pilot. No GPU execution, scoring or inference settings changed.
+
+### EXP-022 · Adaptive video validation · 23 December 2026
+
+**Local implementation and CPU dry run.** Starting checkouts were Distillation `23fa028`, GRACE `9480a1c` and LLMC `b765ab1`. The parent still pinned GRACE `6d4eb8b`. Existing planning and review edits were preserved. The [experiment guide](../reproduction/GRACE/experiments/video_inference_optimization/adaptive_20261223.md) records the source-bound plan digest, fixtures, timing rules, compute estimate, safeguards and manual handoff.
+
+The controller tests GPU-resident features, Decord threads and within-suite lookahead incrementally on released BF16 SFT and packed W8A16 static FastV at 10%. Each method needs at least 2% more fresh questions per GPU-hour in both rounds. The FastV finalist receives separate confirmation on unpruned W8, DART and adaptive SparseVLM. Keep batch one, BF16 activations, SDPA, seed 42, two fps, adaptive 576-token groups, 512-token prefill and the frozen output cap. No scoring or answer reuse.
+
+The local plan passed. Ten new and 41 existing tests passed on Python 3.12.14, Torch 2.14.1+cpu and Transformers 5.9.0. Synthetic runs exercised all branches, interruption, tampering, process cleanup and bundle replay. The tiny model used real CPU generation with simulated GPU and packed counters. No GPU time used locally. Server runtime, memory, arithmetic, live profiler, private inputs and recommendations remain unverified. No changes promoted.
+
+**24 December 2026 · [EXP-022 returned evidence and decision](../reproduction/GRACE/experiments/video_inference_optimization/review_20261224.md).** The user-run validation on one A100-SXM4-40GB at Distillation `60ca84f`, GRACE `ea215c1` and LLMC `b765ab1` completed in 9,407.98 seconds (2.61 GPU-hours). Local verification at `851f79e` / `478944b` / `b765ab1` passed all 13 stages. All 58 paired fixed checks recorded zero maximum feature and logit differences. All 316 timed records ended after two tokens. Peak sampled device usage was 24.15 GiB and peak host RSS 18.31 GiB. The TempCompass 21 profiler matched 659 packed calls and preserved positive CPU scope durations.
+
+B+C2+D improved pooled unscored throughput against each method’s own A by 21.57% for BF16, 15.25% for unpruned W8, 49.89% for FastV, 38.44% for DART and 39.07% for adaptive SparseVLM. Close the pipeline study and recommend this configuration for matched speed-first W8 profiling. Unpruned W8 prefill accounted for 59.85 seconds of the 65.03-second elapsed gap versus BF16 per ten requests. Scoring, answer import and r5 remain separate. Local verification covers transferred evidence only.
+
+**24 December 2026 · [Forward video settings and W8 initialization](../reproduction/GRACE/experiments/packed_w8_speed/README.md).** At Distillation `851f79e`, GRACE `478944b` and LLMC `b765ab1` with local documentation edits, the CPU initializer verified the 13-stage EXP-022 transfer and wrote a private initialization receipt for matched, unpruned BF16 and packed W8. B+C2+D is the shared default for new GRACE video work. Six Python 3.14.6 CPU tests passed using the real queue scheduler and simulated model and media operations. Verified a one-run A override. The scored pipeline and historical protocols were left intact. No new GPU results.
+
+**24 December 2026 · [Native W8A16 pilot preparation](../reproduction/GRACE/experiments/packed_w8_speed/pilot_20261224.md).** Local work at Distillation `1c0aedb`, GRACE `092316f`, LLMC `b765ab1` with uncommitted changes. Recounted 656 full prefill chunks and 10 tails from the selected EXP-022 windows. The four long inputs showed 89.94–90.97 ms additional prefill per chunk for packed W8, a diagnostic pattern that motivates profiling. The new source-bound controller preserves the full-retention B+C2+D settings. The [local validation record](../reproduction/GRACE/experiments/packed_w8_speed/pilot_20261224.md#local-validation-and-w8a8-decision) covers 16 CPU tests, 48 offline SM80 compilations, the interpreter limitation and a 12-layout software-dot check. The proposed 180-minute A100 pilot is pending review and synchronization. No GPU or benchmark run, A8 training, r5 evaluation or change to the selected backend.
+
+### EXP-023 · Native packed W8A16 prefill · 24 December 2026
+
+[Review with all stage links](../reproduction/GRACE/experiments/packed_w8_speed/review_20261224.md) · [Returned manifest](../reproduction/GRACE/reports/packed_w8_speed/native_w8_20261224T084906Z_20261224T093106_139567Z/manifest.json) · [Protocol](../reproduction/GRACE/experiments/packed_w8_speed/pilot_20261224.md)
+
+Tested whether reusing group scales and tuning Triton tiles for full 512-row projections would let the existing CE-only LoRA-QAT W8A16 export beat released BF16 SFT. The user-run job used clean Distillation `2e91ce5`, GRACE `3d384cb`, LLMC `b765ab1` on one A100-SXM4-40GB, Torch 2.5.1+cu121 and Triton 3.1.0. Seed 42, batch one, B+C2+D, 2 fps, 576 visual tokens per group maximum, one vision group, BF16 SDPA, full retention, natural EOS capped at 256 and two fixed-32 probes. Verified all 16 stages and 93 bound source hashes locally. The job took 2,518.86 s or 0.70 GPU-hours. Peak sampled device use reached 24.28 GiB and host RSS 17.72 GiB.
+
+Two reversed orders on ten natural requests averaged 192.81 s BF16, 253.31 s original W8 and 200.78 s optimized W8. Original to optimized prefill fell from 178.82 to 126.46 s. The optimized arm saved 1.27 GiB peak allocation versus BF16 and improved throughput 26.16% versus original W8, but throughput was 3.97% below BF16. The declared outcome was `packed_improvement`. The two W8 implementations matched all 24 paired output/cache digests. No scored quality, deployment, concurrency or A8 claim. Review end-to-end A8 feasibility before considering retraining.
+
+### EXP-024 · Group-128 W8A8 feasibility and W8A16 tails · 24 December 2026
+
+**Local implementation and CPU checks only.** [Protocol, manual launch and validation](../reproduction/GRACE/experiments/packed_w8_speed/exp024/pilot_20261224.md). Local bases Distillation `70b2010`, GRACE `a0086a1`, LLMC `b765ab1`. Parent and GRACE have uncommitted work. The new GRACE launcher verifies EXP-023, keeps B+C2+D and full retention, and tests the ten natural requests and separate fixed-32 probes against fresh released BF16 and optimized W8A16. The integer arm is conditional on lower weighted projection cost including per-token quantization, group rescaling and BF16 output. Planned budget is one user-operated A100 40GB for up to 90 supervised minutes.
+
+27 CPU tests passed with simulated fixtures on Python 3.12 and Torch 2.14.1+cpu. Local Triton 3.7.1 compiled two activation, four masked BF16 and sixteen signed integer SM80 variants offline. Interpreter checks covered two input widths, four integer layouts and 20 masked cases with software BF16 dot. No server execution, GPU timing, peak memory, scored quality, retraining or r5 result. The server's Triton 3.1.0 path remains unverified.
+
+**24 December 2026 · Returned A100 pilot.** [Summary](../reproduction/GRACE/reports/packed_w8_speed/exp024_20261224T142121Z_20261224T150313_388233Z/summary.md) · [Projection screen](../reproduction/GRACE/reports/packed_w8_speed/exp024_20261224T142121Z_20261224T150313_388233Z/stage-02.json) · [Manifest](../reproduction/GRACE/reports/packed_w8_speed/exp024_20261224T142121Z_20261224T150313_388233Z/manifest.json). Locally verified all 11 stages and 100 source bindings. Clean run commits were Distillation `c313a83`, GRACE `c5df8b9`, LLMC `b765ab1`. One A100-SXM4-40GB, Torch 2.5.1+cu121, Triton 3.1.0, seed 42, batch one, B+C2+D, full retention, 2 fps, 576 visual tokens per group maximum, one vision group, BF16 SDPA, 512-token chunks, 256-token reserve. Exit 0 after 2,508.28 s (0.697 GPU-hours). Sampled GPU peak 23.83 GiB, host peak 17.18 GiB.
+
+Group-128 integer projections including activation conversion took 22.898 ms per full chunk versus 17.051 ms for optimized W8A16 in the weighted synthetic screen. All four shapes were slower. The controller skipped A8 video inference. Across two orders on the same ten natural requests, mean elapsed times were 191.35 s released BF16, 199.15 s optimized W8A16 and 198.99 s masked-tail W8A16. Tail throughput rose only 0.08% versus optimized W8A16. The candidate saved 1.2715 GiB but missed the BF16 +2% target by 11.49 and 11.29 s. Both W8A16 arms matched all 20 natural digests. Adding precision hooks to isolated BF16 vision on 172 increased median time by 0.935 s. Its contribution to the natural windows remains unresolved. No scoring, backend promotion, training or r5 result.
+
+### EXP-023B and EXP-024B · GRACE W4 deployment check · 25 December 2026
+
+**Local preparation and CPU validation only.** [Protocol, source comparison and manual handoff](../reproduction/GRACE/experiments/awq_speed/README.md). The local INT4 loader already uses the authors’ AWQ packer. Our W8A16 uses signed INT8 with FP32 group scales. The upstream INT4 layer cannot consume that W8 representation directly.
+
+EXP-023B checks the packed buffers and projection arithmetic and measures decode, partial and full projection shapes. EXP-024B compares fresh released BF16, local CE-only W4A16 on Triton and the authors’ W4G128-AWQ on fused CUDA. An extra timing of the same released W4 on Triton isolates the backend. One bounded manual A100 pilot uses B+C2+D, full retention, seven requests per window, natural and fixed 32-token generations and two reversed orders. A separate Triton-only mode leaves the fused decision open.
+
+Both plan previews and 15 CPU tests passed. A synthetic layer produced identical packed tensors through the official converter, local conversion and cache reload. The CPU Triton interpreter matched the reference on synthetic inputs at 1, 67 and 512 rows. No A100 timing, real-checkpoint validation, accuracy or training result exists for these follow-ups. Proceed to EXP-025 on a consistently slower fused release. Review matched-weight deployment timings on parity or better. Hold the decision for inconclusive evidence.
+
+**25 December, asset check follow-up.** The user reported missing `.gitattributes` and `README.md` at revision `2a4cde13a84962f0fe17861057a86746652524e0`, then `HF LFS digest mismatch`. The original staging filter omitted both files. The original worker compared the file SHA-256 with the final resolved filename, which can be a Xet hash. The local revision stages the full snapshot and checks the first symlink target against the file SHA-256. Both plan previews and all 16 CPU tests passed, including synthetic shared storage and altered bytes. The server cache layout and file integrity remain unconfirmed. No GPU timing was reported.
+
+**25 December, server cache verification.** The user ran `hf cache verify` with huggingface_hub 1.33.0 on the pinned AWQ revision. All 10 file checksums matched. The exact symlink layout and the outcome of the updated offline check remain unconfirmed.
+
+**25 December, launch follow-up.** The user reported a successful offline check. The subsequent launch stopped at `Inspect plan digest before dispatch` before attempt creation or GPU work. The local fused preview at GRACE `16d7bad` reproduced the documented digest `391a5c21d9f5cdc1f90b0af041e1c0b8bfc3e2504026c7ebe9ce22689153e573`. The server backend and supplied digest were shell variables whose values were absent from the traceback.
+
+**25 December, completed fused pilot.** The user’s console log ends with `Verified 8 stages continue_EXP025` and names the GRACE bundle `reports/awq_speed/awq_w4_20261225T044503Z_20261225T051651_099650Z`. Under the [decision rule](../reproduction/GRACE/experiments/awq_speed/study.py), the released fused W4 was slower than BF16 in both orders for natural and fixed-32 generation, with matched natural output lengths and repeatable traces within each arm. The loader applied 588 packed tensors to 196 modules after the skeleton warnings. The 65,603-position VideoMME input triggered a 16,384-token warning but completed. The server verified the export. Local review of the recorded plan, throughput ratios, memory and projection timings awaits the bundle. Stage elapsed times include setup. This pilot did not score accuracy or launch EXP-025.
+
+**25 December, local review of the returned pilot.** [Analysis and replay](../reproduction/GRACE/experiments/awq_speed/review_20261225.md) · [A100 measurements](../reproduction/GRACE/reports/awq_speed/awq_w4_20261225T044503Z_20261225T051651_099650Z/summary.md). Verified eight stages and 101 source bindings at the documented fused digest. Clean run commits were Distillation `9d0e9b5`, GRACE `16d7bad`, LLMC `b765ab1`. Exit 0 after 0.529 GPU-hours. Mean seconds per seven natural requests were 30.08 for BF16, 92.71 for our W4 on Triton, 92.82 for released W4 on Triton and 33.91 for released W4 on CUDA. Fused W4 saved 1.943 GiB but trailed BF16 throughput by 11.29% natural and 12.64% fixed. Natural prefill cost 4.02 s more than BF16. Release backends matched all natural traces and differed on fixed-32 TempCompass 13 in both orders. Continue to EXP-025 design review. EXP-026 depends on a fast deployment with a measured PTQ quality deficit.
+
+### EXP-025 · Native W8A8 PTQ and required EXP-025V follow-up · 25 December 2026
+
+**Local implementation and design only.** Starting HEADs Distillation `456d605aaf0375296b27462a32d8ac8161b8b986`, GRACE `9adef83617b7d1a9ba9880e2ccd2882a34c2aee7`, LightCompress `b765ab119b8001699ab9cb78c6914ea139488833`. Both Gitlinks match. Parent and GRACE had existing edits. The implementation and plans are uncommitted. [EXP-025 packet](../reproduction/GRACE/evaluation/docs/README_exp025_native_ptq.md) · [EXP-025V design](../reproduction/LLMC/experiments/exp025v/README.md) · [Matched comparison](../plans/exp025_comparison_20261225.md).
+
+EXP-024 replay verified all 11 stages and retained the negative screen decision. A8 starts from released BF16 SFT with per-channel weights, per-token activation quantization, full-width signed integer accumulation and invocation-local sharing. Preserve BF16 SDPA/vision/KV, 196 decoder projections, B+C2+D, full retention, seed 42, batch one, the ten EXP-024 cases and separate fixed probes. A8 plan digest `190c29189a180aac93b0146f945ade24dcf1a6c43302d0ebb6950aedcebe7b83`. B8 has a separate calibration-statistics interface. No real calibration or approved calibration population. W4A4 packing/reference only. Native four-bit execution remains unresolved.
+
+Local validation used Python 3.12 with CPU Torch 2.14.1 and cached Triton 3.7.1. The default interpreter lacked Torch for the initial regression attempt. The existing CPU environment passed all 46 tests. Two activation kernels and 32 signed INT8 shape/tile/bias variants compiled offline for SM80 with PTX and disassembly checks on the dots. The CPU interpreter passed 48 masked dot cases and both activation widths. These checks do not establish correctness on server Triton 3.1.0. No new measured A100 latency, memory, quality or training evidence. One manual A100, at most 90 minutes for the proposed A8 pilot, subject to separate approval.
+
+EXP-025V is a required follow-up even on an early A8 stop. Its offline design preview binds local sources and recomputes LLMC+ Figure 3 ratios from published values. Figure 3 and Table 10 use different LLaVA models. Require matched Qwen evidence before attributing a speed or quality difference to a backend or proposing Native QAT. No dependency installation, scoring, server execution or training. AI-assisted implementation and design await owner review.
+
+### EXP-025V · Local implementation through V2-C · 26 December 2026
+
+Starting HEADs were Distillation `f81c3e7`, GRACE `e69ee2a` and LLMC `28176c1` with matching Gitlinks. The operator reported EXP-025 running at the start. During local development Distillation advanced independently to `aa2ec8e` and GRACE to `462bb89` (returned bundle). Both Gitlinks still match. GRACE native PTQ source is unchanged and the returned results have not been assessed here. [Manual protocol](../reproduction/LLMC/experiments/exp025v/MANUAL.md) · [Synthetic CUTLASS and Triton comparison](../integration/exp025v/operator_comparison.py).
+
+Implemented the environment inventory, signed-kernel probe, LLaVA HF adapters, LightCompress decoder export, prefill ladder, 7B and 13B quality matrices and receipt checks locally. Synthetic CPU tests exercise selected pinned LLMC code and offline invariants. No deployment or benchmark result follows. Figure 3 remains adapted and partial on A100. Table 10 scorer and calibration parity are open. V3 awaits discussion. No server action, installation, model acquisition, calibration, scoring or training was performed.
+
+**26 December, operator workflow.** Added [three grouped commands and manual inspections](../reproduction/LLMC/experiments/exp025v/MANUAL.md#three-gpu-commands) on Distillation `b6856c1`, GRACE `462bb89` and LLMC `f75f925`. A synthetic rehearsal covered V0, V1 and all 134 V2 worker receipts for both modes and sizes, including prefix verification and resume. A receipt ordering issue found in the rehearsal was corrected. No GPU measurements or scientific decisions.
+
+### EXP-025-A8 · Returned video pilot and implications for V3 · 26 December 2026
+
+Local replay verified [all nine stages](../reproduction/GRACE/reports/native_ptq/exp025_a8_20261226T031916Z_20261226T035404_737917Z/summary.md), the A8 plan digest above and 112 source hashes. The [manifest](../reproduction/GRACE/reports/native_ptq/exp025_a8_20261226T031916Z_20261226T035404_737917Z/manifest.json) records clean run commits Distillation `f81c3e7`, GRACE `e69ee2a` and LLMC `28176c1`. The user-run A100-SXM4-40GB pilot used Torch 2.5.1+cu121, Transformers 5.9.0 and Triton 3.1.0. Exit 0 after 0.571 supervised hours. EXP-024 also reverified locally. Private model and video files were unavailable for independent rehashing.
+
+Both A8 two-step checks passed. Shared conversion took 15.400 ms versus 19.159 ms independent per estimated full chunk. On ten matched-length natural requests per order, A8 reached 0.98487×/0.99202× BF16 and 1.01895×/1.02535× optimized W8A16 throughput. Peak allocation on 172 fell 1.3104 GiB versus BF16. The decision remains `reject`. The [V3 discussion draft](../plans/exp025v3_20261226.md) records trace differences and proposes identical A8 exports on Triton and CUTLASS before a separate calibrated comparison. Accuracy and EXP-026 remain open. No V3 implementation or new GPU work.

@@ -1,9 +1,16 @@
 # FYP To-Do Plan
 
 **Created:** 2026-08-14 (Week 1)
-**Last updated:** 2026-12-14 (Asia/Singapore)
+**Last updated:** 2026-12-26 (Asia/Singapore)
+
+**26 December update.** [EXP-025-A8 review and V3 discussion draft](exp025v3_20261226.md) · Nine stages verified locally at GRACE `462bb89`. A8 saved 1.3104 GiB on 172 and missed the throughput target in both orders. Accuracy remains unscored. Keep the GRACE checkout and implementation untouched. [EXP-025V through V2-C](../reproduction/LLMC/experiments/exp025v/MANUAL.md) has local code and synthetic CPU checks. V0–V2 await GPU evidence. Review environment compatibility first, then the signed INT8 probe under separate approval. V1 and V2 use LLaVA independently. The A100 vision row remains unsupported with the candidate q8 build. Discuss a matched Qwen backend swap before V3 implementation. No new GPU work, synchronization, dependencies, data access or scoring approved.
+
+**EXP-025V operator update.** [One foreground command per phase](../reproduction/LLMC/experiments/exp025v/MANUAL.md#three-gpu-commands) now covers V0, V1 and V2 with verified progress and manual review points. Ensure the parent `integration/exp025v/operator_comparison.py` is included in any separately approved handoff. Group orchestration has synthetic CPU coverage only.
+
 **Selected baseline:** GRACE (ICML 2026) — decision made 2026-08-20 after PhD candidate discussion
-**Current implementation target:** completed **576-cap / 4,096-total-token CE-only LoRA-QAT W8A16** export, initialized from the released BF16 SFT checkpoint (`GRACE-BF16`); validate compact W8 execution before inference-only token reduction. Reuse the completed W4 token-reduction study as historical reference. LoRA-GRACE/distillation is deferred until LoRA-QAT integration is established.
+**Current priority, 25 December.** Review the [local EXP-025-A8 implementation and manual packet](../reproduction/GRACE/evaluation/docs/README_exp025_native_ptq.md) from released BF16 SFT, then the required [EXP-025V LightCompress follow-up](../reproduction/LLMC/experiments/exp025v/README.md). Compare PTQ and vLLM CUTLASS on [matched inputs and arithmetic](exp025_comparison_20261225.md). Keep B+C2+D, full retention and the optimized W8A16 control. Native W4A4 requires its own backend. Calibration data, GPU work, scoring and any EXP-026 retraining require separate review. Keep 5% retention and joint training separate.
+
+**Start here** · [Research direction for supervisor review](research_direction_20261225.md) · [EXP-025 next-session prompt and technical handoff](../reproduction/GRACE/experiments/native_ptq/exp025_handoff_20261225.md)
 **References:** `1_initialization_plan.md`, `2_reproduction_plan.md`, `have_done.md`, [approved proposal](3_llmc_grace_proposal.md), [reading guide](llmc_qat_reading_guide.md)
 
 ---
@@ -16,7 +23,225 @@
 
 ---
 
-## Current focus — W8A16 Approach A1 and bounded video evaluation, 2026-12-08
+## Supervisor priorities · 21–27 December 2026
+
+Track actuals in the [interactive planner](publication-planner.html) or [CSV](publication_sprint_tracker.csv). See the [weekly budget and fallback](publication_sprint_20261221.md#supervisor-week--2127-december) and [technical plan](video_inference_optimization.md). This order supersedes the original one-day video time limit. Existing scoring and answer-import holds remain in effect pending review.
+
+### 1. Complete video inference experiments and implementation · Dec 21–23
+
+- [x] On 23 December, synchronized and verified the [EXP-021 review bundle](../reproduction/GRACE/reports/video_inference_optimization/video_opt_tail_20261221T020531Z_20261221T024644_612921Z/manifest.json) locally. It covers six pairs (12/16 comparisons) and the separate EXP-020 lookahead result. Pair 7 failed BF16 parity for both `prefill-1024` and `vision-2`. Pair 8 remains blocked. The pair 6 recovery is complete.
+- [x] On 23 December, [reviewed EXP-021 and the EXP-020 pilot](../reproduction/GRACE/experiments/video_inference_optimization/review_20261223.md). Prioritize GPU-resident features and a matched Decord thread comparison. Validate lookahead within suites. Limit append-KV investigation to dense BF16. No combination has been tested.
+- [x] On 23 December, reviewed and implemented the [EXP-022 adaptive A–D controller](../reproduction/GRACE/experiments/video_inference_optimization/adaptive_20261223.md) locally. The plan and 51 CPU tests passed. Each method retains changes that improve fresh throughput by at least 2% in both rounds. The single launch prints decisions and exports one verified bundle.
+- [x] On 24 December, [verified and reviewed EXP-022](../reproduction/GRACE/experiments/video_inference_optimization/review_20261224.md). All 13 stages passed in 2.61 GPU-hours. Close the pipeline search. Recommend B+C2+D for subsequent unscored comparisons with A retained as fallback. The scoring path still needs a versioned integration, matching gate and separate review before use.
+
+### 2. Redesign quantized inference for speed · Dec 23–25
+
+- [x] On 24 December, implemented the [native W8A16 prefill pilot](../reproduction/GRACE/experiments/packed_w8_speed/pilot_20261224.md) locally. B+C2+D and the original W8 gate remain intact. The controller profiles released BF16, dense QAT and packed W8, conditionally tunes 12 configurations for each of four 512-row projection shapes, checks parity and compares reversed orders. Sixteen CPU tests passed. Local Triton 3.7.1 compiled all 48 SM80 variants offline. The server uses Triton 3.1.0. No GPU or quality result yet.
+- [x] On 24 December, [reviewed EXP-023](../reproduction/GRACE/experiments/packed_w8_speed/review_20261224.md). All 16 stages verified. Optimized packed W8 improved throughput by 26.16% over original W8 and saved 1.27 GiB versus BF16. It remained 3.97% below BF16 throughput on the ten requests. The pilot took 0.70 GPU-hours. No scoring or backend promotion.
+- [x] On 24 December, reviewed the remaining 7.97 s per ten requests. The 2% throughput target requires 11.75 s additional savings at the EXP-023 means. Investigate integer full chunks, vision precision guards and W8A16 tails. Defer dedicated decode work for longer answers.
+- [x] Implemented [EXP-024 locally](../reproduction/GRACE/experiments/packed_w8_speed/exp024/pilot_20261224.md). 27 CPU tests passed. Offline SM80 compilation and CPU interpreter checks passed. No CUDA result.
+- [x] On 24 December, locally verified the [11-stage EXP-024 bundle](../reproduction/GRACE/reports/packed_w8_speed/exp024_20261224T142121Z_20261224T150313_388233Z/summary.md) from the user-run A100 pilot. Group-128 W8A8 cost 22.898 versus 17.051 ms per full chunk in the projection screen. The controller skipped A8 video inference. Masked W8A16 tails reached 96.16% of BF16 throughput and saved 1.27 GiB. Keep optimized W8A16 as the packed control.
+- [x] On 25 December, documented the [research direction](research_direction_20261225.md) and [EXP-025 handoff](../reproduction/GRACE/experiments/native_ptq/exp025_handoff_20261225.md). LLMC+ §5 uses W8A8 and W4A16. Native W4A4 on Qwen3-VL is an extension.
+- [x] On 25 December, compared upstream and local packing and prepared [EXP-023B and EXP-024B](../reproduction/GRACE/experiments/awq_speed/README.md). Local W4 already uses the authors’ AWQ layout. W8 uses signed bytes and FP32 group scales. Both plan previews and 15 CPU tests passed.
+- [x] On 25 December, the user verified all 10 files of the pinned AWQ revision against the Hub after the reported EXP-023B digest mismatch. The local fix distinguishes the repository LFS hash from the shared Xet filename. Both updated plans and 16 CPU tests passed.
+- [x] On 25 December, the user reported that the EXP-023B offline asset check passed.
+- [x] The first launch stopped at the digest check. The subsequent fused run `awq_w4_20261225T044503Z` passed dispatch and the user’s server log reports `Verified 8 stages continue_EXP025`. Confirm the recorded plan and measured ratios when reviewing the bundle.
+- [x] On 25 December, [verified all eight stages locally](../reproduction/GRACE/experiments/awq_speed/review_20261225.md). Fused CUDA improved natural throughput 2.74× over Triton on identical release weights. It saved 1.943 GiB versus BF16 but reached only 88.71% of BF16 throughput with matched lengths, below the 102% target. Proceed to EXP-025 design review. Accuracy remains unscored.
+- [x] 25 December · Implemented [EXP-025-A8 locally](../reproduction/GRACE/evaluation/docs/README_exp025_native_ptq.md). Direct per-channel RTN, activation reuse, signed Triton INT8, matched video controls and replay. 46 CPU tests, offline SM80 compilation and 48 interpreter tile cases passed. EXP-024 still verifies. B8 can consume separately reviewed statistics. A4 packing and reference only.
+- [x] 25 December · Designed [required EXP-025V](../reproduction/LLMC/experiments/exp025v/README.md) in LightCompress. Separate LLMC+ Figure 3 prefill, Table 10 quality and the matched Qwen comparison. The offline preview reports published targets only.
+- [x] 26 December · Verified the [returned A8 pilot](../reproduction/GRACE/reports/native_ptq/exp025_a8_20261226T031916Z_20261226T035404_737917Z/summary.md), plan digest and 112 source hashes. Shared conversion passed the projection screen. Complete throughput reached 0.98487× and 0.99202× BF16. No quality decision.
+- [ ] Review [V3-A through V3-C](exp025v3_20261226.md) before implementation. Check V0 evidence and the Qwen runtime and W8 gate before hardware timing. Keep V1/V2 separate. Review B8 and LightCompress calibration data, exclusions, numerical equivalence and budget before use. Approve scoring and tolerances separately.
+- [ ] Consider EXP-026 only for a precision with a viable runtime and a confirmed PTQ accuracy deficit. Measure recovery against the best same-format PTQ control before proposing joint pruning-aware training.
+
+- [x] On 24 December, set B+C2+D as the [shared default for new GRACE video experiments](../reproduction/GRACE/evaluation/protocols/video_defaults.json). The [native packed W8 initializer](../reproduction/GRACE/experiments/packed_w8_speed/README.md) verified EXP-022 and pinned the matched full-retention BF16 and W8 controls locally. Six CPU tests passed. No GPU launch or change to scoring.
+
+- [x] Fixed the [video trial profiler](../reproduction/GRACE/experiments/video_inference_optimization/README.md#reading-operator-times-in-v3) locally on 23 December. The v3 launchers retain separate CPU and CUDA rows. The historical review still produces the same 52 timing comparisons.
+- [x] Reviewed the EXP-022 TempCompass 21 FastV profile. Positive CPU durations for 94 KV updates, 659 packed calls matching the model counter and 66 mask calls. Reviewed CUDA attribution separately. No operator timing was added to the unprofiled windows.
+- [x] Confirmed the EXP-022 prefill finding under reversed orders. With B+C2+D, original W8 prefill took 178.82 s versus BF16 at 120.30 s per ten requests in EXP-023.
+- [x] Compared full-retention W8 with BF16 under matched conditions. Measured preparation, vision, packed prefill, decode, memory and output parity. No selection applies at full retention. Scored quality, concurrency and W4 remain separate.
+- [x] Implemented and benchmarked one group-aware prefill rule on short and long inputs. Recovered 52.53 s per ten requests with the same W8 weights. Retraining remains conditional on a measured A8 runtime case and separate review of the latency objective, matched control, quality tolerance and budget.
+
+### 3. Retest video at 5% retention · Dec 25–27
+
+- [ ] Prepare a fresh 5% protocol for adaptive SparseVLM, static FastV and DART on the same 850 development questions. Verify the setting and realized counts by stage before dispatch. Start with adaptive if constrained. Keep Dynamic FastV deferred.
+- [ ] After optimization review, scoring clearance and approval, validate and run the matched screen. Compare to 10% and unpruned W8 by suite. Record paired losses/gains, cutoffs, token counts, throughput and memory. Mark any subset or missing arm as partial.
+- [ ] By Dec 27, deliver one supervisor summary with evidence links, actual time and GPU use, failed checks, unresolved decisions and carryover. Protect the publication hypothesis and holdout inventory. Move unfinished literature and training traces to Dec 28–29 before scaling training.
+
+## Daily workflow · 23 December 2026
+
+Use **Weekly plan → Work queue** in the [planner](publication-planner.html). The three supervisor priorities above still govern the order of work. Mark a job ready once its inputs and decisions are in place. Track coding, monitoring and interpretation separately.
+
+Drag a task by its six-dot handle to reorder the visible checklist or its job type in the work queue. Moving across priority levels switches that queue to manual order. Choose **Restore priority order** to sort by urgency again.
+
+1. **Implementation.** Discuss one ready design first. Agree on the objective, files, constraints and acceptance tests. Start a 30–45 minute reminder at handoff. Review changes before moving the job to GPU Monitor.
+2. **GPU Monitor.** Manually launch ready, approved jobs on the server when resources permit. Start a separate local reminder per run. Check pilots and dry runs every 20 minutes and full runs every 60, 90 or 120 minutes. Use **Checked** to reset the interval. On interruption, preserve the evidence and use **Report issue** to prioritize the fix in Implementation. Recheck the cause and restart conditions before retrying.
+3. **Readings and Understanding.** Use **Work queue → Read now** or **Read while waiting** for the [independent exercises and source links](independent_readings.md). Choose a 15-minute task between pilot checks or a 30-minute task during a coding handoff. Pin one before starting. Capture one finding or question in the weekly log. Count overlapping personal time once and record occupied GPU-hours separately.
+
+**Follow-ups / other** keeps readings that may depend on new code or results, such as ranking W8 bottlenecks and comparing 5% with 10% retention. Review these after their inputs arrive. Use **All readings** to see both lists. The reading dropdown lets you change which jobs are independent. The original weekly time and compute budgets still apply.
+
+The offline reminders depend on the open planner. They do not contact the server, start jobs or establish experiment completion.
+
+## Earlier focus — W8A16 Approach A1 and bounded video evaluation, 2026-12-08
+
+**21 December · Publication planning**
+
+- [x] Drafted the [publication timeline](publication_sprint_20261221.md) and [weekly tracker](publication_sprint_tracker.csv) for preliminary results by 21 January and a demonstration by 7 March. Joint training and extensions remain proposals. The EXP-021 handoff and video scoring hold below are unchanged.
+- [x] Built the [offline publication planner](publication-planner.html). Use **Save a copy** to keep a private HTML snapshot with weekly notes, revised goals and actual hours. The original timeline and research approvals stay unchanged.
+
+**21 December · EXP-021 stopped before pair 6**
+
+- [x] The operator reported five verified pairs (10/16 new comparisons) on GPUs 2 and 4. The admission check ignored measured device time for 94 KV updates because reported CPU time was zero. The v2 controllers check calls and both clocks separately. The [recovery guide](../reproduction/GRACE/experiments/video_inference_optimization/recovery_20261221.md) covers the old bundle, source and receipt checks, and continuation in a fresh directory.
+- [ ] Verify the private prefix on the asset machine. After approval, continue pairs 6–8 with the same physical devices and return the combined bundle. No KV, mask, larger prefill or grouped vision results yet. Keep scoring and answer import on hold.
+
+**20 December · Combined video inference validation**
+
+- [x] Moved EXP-020 into the separate [GRACE optimization experiment](../reproduction/GRACE/experiments/video_inference_optimization/README.md). The new launcher runs 16 paired comparisons under a shared time limit and can include the existing lookahead receipt in one verified return bundle. The original trial sources and scoring path are unchanged. All 40 focused CPU tests passed.
+- [x] Added the [two-GPU option](../reproduction/GRACE/experiments/video_inference_optimization/README.md#two-gpu-run-on-the-asset-machine). Eight pairs of independent comparisons keep each control and candidate on the same GPU. Local CPU stand-ins verified concurrent dispatch, cancellation and evidence handling.
+- [ ] Review the allocation before manual execution. Check completeness, parity, GPU process overlap, memory and timing variation on the returned evidence. Shared host resources can distort timings. Eight vision groups require review of the four-group run. Keep multiple clips per GPU, combinations, scoring and answer import on hold.
+
+**20 December · Lookahead input and GPU checks**
+
+- [x] The [user-provided trial output](../reproduction/GRACE/experiments/video_inference_optimization/video_trial_20261218.md#20-december-2026--user-provided-terminal-output) reports eight matching CPU input pairs across four clips and two model paths.
+- [x] [EXP-020 GPU summary](../reproduction/GRACE/experiments/video_inference_optimization/video_trial_20261218.md) reports a successful pilot. Lookahead increased fresh unscored throughput by 18.6% for BF16 and 13.1% for static W8 FastV, with unchanged peak allocated and reserved VRAM in both paired comparisons.
+- [ ] Review the existing diagnostic export before promotion. About 96% of the time saved came from the last clip after a cross-suite transition. Check within-suite behavior and all affected methods before extrapolating to evaluation.
+
+**20 December · Pre-optimization r010 video report**
+
+- [x] User reports the Video-MMMU 50 screen finished with Dynamic FastV deferred
+  until after optimization. Added a [25-job interim export](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/video_r010_run.md)
+  for the remaining methods. Local CPU fixtures passed with the original evaluator
+  and full export checks unchanged.
+- [x] Verified the returned 4,250 scored requests and matched historical controls
+  for the [EXP-019 supervisor report](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/video_r010_results_20261220.md).
+  Video preparation took 64–68% of pruned request time. The fastest method changed
+  when excluding comprehension, the only suite with reused timings. Dynamic FastV
+  remains deferred. The proposed video pipeline optimizations remain unmeasured.
+- [x] [Checked r10 and r50 retention](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/video_r010_results_20261220.md#visual-retention-check--20-december-2026)
+  on 850 matched questions. The single-stage methods reached about 10% and 50%.
+  Adaptive SparseVLM applied each setting three times and ended at 0.315% and
+  13.756%. Report its final budget separately.
+- [x] [Audited EXP-019 pruning and scoring](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/video_r010_correctness_20261220.md).
+  Adaptive r10 lost 76 and gained 61 correct answers versus full W8. Physical
+  compaction is supported. The contribution of the selection rule remains
+  unisolated. No new benchmark inference or change to the optimization plan.
+
+**18 December · Optimize inference before continuing video evaluation**
+
+- [x] [Trace the full workflow and review conservative runtime limits](video_inference_optimization.md).
+  Historical controls show substantial preparation waits and up to 254 prefill
+  chunks on the selected Video-MMMU questions. No new GPU measurements.
+- [x] Implemented the isolated [GRACE video diagnostic and manual handoff](../reproduction/GRACE/experiments/video_inference_optimization/video_trial_20261218.md).
+  CPU fixtures cover one-ahead preparation, frame batching, device staging paths,
+  larger chunks, grouped vision, KV capacity, causal masks and paired evidence.
+  The existing gate, scoring worker, source checks and import path remain unchanged.
+- [x] Real input comparison and initial A100 lookahead pilot reported complete
+  on 20 December. See EXP-020 above. Concurrent clips remain untested.
+- [~] **Hold video evaluation and answer staging** while we review the interrupted
+  BF16 attempt, measure stage costs and test bounded CPU lookahead, decoder
+  chunk sizes, vision grouping and short-clip concurrency.
+- [ ] Review parity, memory and measured throughput under an approved pilot.
+  Choose the execution protocol and reassess source-bound answer reuse before
+  returning to the launch steps below. Preserve prior queues and evidence.
+
+**18 December · Video-MMMU development sample**
+
+- [x] At the user's request, supersede the larger video queue for method development.
+  [Review and fixed indices](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/videommmu50_review.md)
+  cover 50 questions per Video-MMMU suite. TempCompass and VideoMME stay at 600 and 100.
+  Historical unpruned W8 request time on Video-MMMU falls from 23.60 to 5.88 summed hours.
+  Perception and comprehension scores shift by about 13 points. Use for early screening only.
+- [x] Verified the 5,100-request plan and projected historical controls on the exact rows.
+  Local CPU checks passed with one pinned parser test skipped. No new GPU measurements.
+- [x] Added [r010 answer reuse](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/video_r010_run.md#reuse-the-original-r010-answers-before-starting)
+  for matching completed and interrupted private journals. Verified selection, integrity
+  checks, resume and profile-only work on synthetic CPU fixtures.
+- [ ] After optimization review, if the original protocol remains applicable,
+  preview with `bash "$video" reuse` before startup and stage verified matches
+  with `bash "$video" reuse --apply` on the server while idle. Actual overlap is unknown.
+- [ ] After approved synchronization while idle, use the [new launcher guide](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/video_r010_run.md)
+  for a fresh gate and separate output. Preserve the old queue and review its failure
+  before allocating further GPU time. Do not resume it with the new sources.
+
+**18 December · Shared GPU interruption and resume**
+
+- [x] The user reported stopping the 10% video queue. The supplied traceback
+  identifies a failed BF16 Video-MMMU comprehension attempt blocking automatic
+  resume. The worker failure cause remains unverified.
+- [x] Updated the [video launcher and recovery guide](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/video_r010_run.md)
+  for foreground Ctrl+C, explicit GPU lists and reviewed retries. Local CPU
+  tests covered gate and worker interruption, changing GPUs and failed exits.
+  The frozen evaluator sources and existing evidence were left unchanged.
+- [~] Larger queue paused. See the subsequent development sample decision above.
+
+**17 December · Lower retention follow-up**
+
+- [x] Integrated [optimized prefill and sparse selection](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/retention_runtime_20261217.md).
+  The 10% plan verified 72 jobs. On CPU, 99 tests passed and the pinned
+  Video-MMMU parser test was skipped. The new gate compares old and new W8
+  implementations at the same retention before dispatch.
+- [x] Updated the [existing joint launcher](../reproduction/GRACE/evaluation/runners/run_postquant_images.py)
+  for an unpruned released BF16 reference and five packed W8 reducers at
+  configurable nominal retention, default 10%. The matched plan covers
+  26,995 images and 1,305 sampled video questions per arm. Keep Static 004
+  and Joint 003 for within-W8 unpruned and 50% comparisons.
+- [x] Reviewed the [returned 10% images](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/image_r010_results_20261217.md).
+  All 161,970 traces passed. Every W8 reducer lost score versus 50%.
+  Model speedups versus historical unpruned W8 ranged from 0.935× to 1.023×.
+- [x] User chose the [full matched video queue](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/video_r010_run.md)
+  without another pilot. Revalidated uncached Dynamic FastV, reduced host
+  copies and verified 30 video jobs with the five dynamic jobs last.
+- [~] Dispatch began. See the 18 December interruption and recovery entry above.
+
+**17 December · W4 and W8 runtime comparison**
+
+- [x] [Reviewed the shared image populations and adapter implementations](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/w4_w8_runtime_review_20261217.md).
+  W4 prefill cost 4.07 times as much at equal baseline token-layer counts.
+  Within W8, static FastV and fixed SparseVLM have identical layer counts
+  across 23,150 requests but differ by 82.6 ms per request on average.
+- [x] Prepared a [catalog-based W4 collection and local review procedure](../reproduction/GRACE/evaluation/docs/README_w4_audit_handoff.md).
+  Local inventory and synthetic tests passed. The procedure needs no new inference.
+- [x] Verified all 833 W4 payloads and reconciled 337,000 scored requests and
+  500 additional timings. Checked ordered geometry and latency by input size
+  across four shared image suites. At nominal 10% W4 resolution, uniform
+  and merge gave 2.22×, 2.13× and 2.13× model speedup over W4 respectively.
+
+**17 December · Joint 003 returned for separate results review**
+
+- [x] User reports completion. Local manifest checks passed for 674 Joint 003
+  and 190 Static 004 payloads. The final export supersedes the interim snapshot.
+- [x] Completed the [results-only handoff](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/IMPLEMENTATION.md#results-only-handoff).
+  The [local audit and findings](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/a1_results_20261217.md)
+  cover 24 controls and 48 follow-ups, including 111,644 requests from Joint 002
+  and 1,556 from Joint 003. The two oversized questions changed no comparison
+  direction. The final evidence supersedes the interim and launch checklists
+  below. Private predictions and model/data bytes remain outside local verification.
+  Save the
+  [design decisions and supervisor preparation](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/a1_design_and_supervisor_review.md)
+  for after that review.
+
+**16 December · Interim review while joint 003 runs**
+
+- [x] Prepared a [standalone diagnostic](../reproduction/GRACE/evaluation/audits/snapshot_joint_progress.py)
+  using the existing health snapshots, marker checks and numeric collectors.
+  Reverified all 190 local Static 004 files and 24 cells. All 19 focused CPU
+  tests passed. The active runner and frozen dependencies are unchanged.
+- [ ] Review the returned interim comparison across six arms. Separate
+  checksummed saved prefixes from scored cells. Preserve full coverage for
+  final joint export and sensitivity analysis. No new joint results or
+  completion percentage have been verified locally yet.
+
+**15 December joint 003 recovery.** [Run and audit guide](../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/joint_recovery_003.md)
+
+- [x] Investigated the reported joint 002 SparseVLM priority size failure.
+  Preserved the existing FP32 arithmetic and added direct writes above
+  256 MiB, a separate 003 gate, verified 002 completion and prefix reuse,
+  and matched video failure sensitivity statistics. All 22 focused CPU
+  tests passed, including an above-limit rank calculation and mixed export.
+- [ ] After reviewed synchronization, verify the actual 002 inventory and
+  failed indices, then review the approved 003 GPU gate before resuming
+  unsaved questions. Audit the combined 48 cells, including changes in
+  accuracy gaps and time savings when excluding flagged questions.
+  GPU feasibility, actual coverage and significance remain unknown.
 
 **14 December joint monitoring.** [Attach the ntfy watcher](../scripts/README_watch_postquant.md)
 - [x] Added exit-only monitoring and silent resume detection for joint 002.

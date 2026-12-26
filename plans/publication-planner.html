@@ -1,0 +1,1540 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<title>Publication sprint · VLM research planner</title>
+<style>
+:root{--paper:#f6f7f3;--green:#154f43;--ink:#192f2b;--dim:#586d65;--line:#dce3dc;--light:#e5f1e8;--white:#fff;--rust:#99501e;--peach:#fff3df;--round:17px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main,header>div,footer{width:min(1200px,92%);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+header>div,nav,.flex,.spread,.actions,.brand,.stats,.tabbar,.mini,.numbers{display:flex;align-items:center;gap:12px}
+header>div,.spread{justify-content:space-between}
+header>div{min-height:72px}
+.brand{font-weight:720;letter-spacing:-.45px;font-size:18px;white-space:nowrap;gap:9px}
+.logo{color:var(--green);width:34px}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,summary{cursor:pointer}
+button,.button,select{display:inline-flex;gap:7px;align-items:center;justify-content:center;border:1px solid var(--line);background:white;padding:9px 14px;border-radius:9px;font-size:14px;font-weight:600;line-height:1.45;text-decoration:none}
+button:hover,select:hover{background:#f0f5f0;border-color:#b9c9bf}
+button:disabled{opacity:.45;cursor:default}
+button svg, .symbol{width:17px;height:17px;flex-shrink:0;vertical-align:middle}
+.primary{background:var(--green);border-color:var(--green);color:white}
+.primary:hover{background:#0d3c34}
+.bare,.nav{border:0;background:transparent;color:var(--dim);padding:7px 10px}
+.nav{padding:10px 12px}
+.nav[aria-pressed=true]{color:var(--green);background:var(--light)}
+nav,.actions{gap:5px}
+.actions{gap:9px}
+:focus-visible{outline:3px solid #bb762e;outline-offset:3px}
+h1,h2,h3,p{margin:0}
+h1{font:normal clamp(38px,4.2vw,58px)/1.08 Georgia,serif;letter-spacing:-1.8px;margin:10px 0;color:#123f35}
+h2{font-size:25px;line-height:1.25;letter-spacing:-.65px}
+h3{font-size:17px;letter-spacing:-.25px}
+small,.minor{color:var(--dim);font-size:13px}
+.eyebrow{font:600 11px/1.4 "SFMono-Regular",Consolas,monospace;text-transform:uppercase;letter-spacing:1.4px;color:#3f6758}
+.hero{background:#e9f0e7;position:relative;border:1px solid #dce5da;border-radius:20px;overflow:hidden;margin:26px 0 22px}
+.hero-copy{position:relative;padding:30px 35px 24px;pointer-events:none}
+.hero-copy p{color:#3c6154;font-size:15px}
+.land{position:absolute;right:0;bottom:0;width:62%;height:100%}
+.stats{position:relative;margin-top:25px;gap:0;align-items:stretch;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.stat{padding:0 21px;border-left:1px solid #c3d3c7;display:grid;gap:3px}
+.stat:first-child{padding-left:0;border:0}
+.stat strong{font-size:22px;letter-spacing:-.6px;color:#184b40;line-height:1.12}
+.stat small{font-size:14px;letter-spacing:0;font-weight:500}
+.stat span{font-size:12px;font-weight:600;color:#49655b}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:22px;align-items:start}
+.panel,details{background:var(--white);border:1px solid var(--line);border-radius:var(--round);box-shadow:0 2px 4px #1d402606}
+.pad{padding:26px 30px}
+.timeline{padding:17px 12px 12px}
+.timeline .spread{padding:0 7px 12px}
+.week{width:100%;border:0;display:flex;background:white;justify-content:flex-start;padding:10px 12px;gap:13px;text-align:left;position:relative;font-weight:600}
+.week small{display:block;font-size:12px;font-weight:400;margin-top:2px}
+.week[aria-current=true]{background:var(--light);color:var(--green)}
+.num{width:32px;height:32px;border:1px solid #d3dfd6;border-radius:50%;background:white;display:grid;place-items:center;color:#546e62;font:600 13px/1.2 Consolas,monospace;flex-shrink:0}
+.week[aria-current=true] .num,.num.done{background:var(--green);color:white;border-color:var(--green)}
+.num.live{background:#e1f0e7;color:var(--green)}
+.num.stuck{color:var(--rust);background:var(--peach)}
+.week+.week:before{content:"";position:absolute;top:-13px;left:27.5px;height:25px;background:#dae5dc;width:1px}
+.week[aria-current=true]:before,.week[aria-current=true]+.week:before{display:none}
+.week .flag{margin-left:auto;color:var(--rust)}
+.timeline>button:last-child{width:100%;margin-top:12px}
+.status{display:inline-flex;align-items:center;border-radius:24px;background:#f1f3ee;color:#52645c;font-size:13px;line-height:1.5;padding:6px 12px;font-weight:600;white-space:nowrap;border:1px solid transparent}
+.status.done,.status.live{background:var(--light);color:var(--green)}
+.status.stuck{background:var(--peach);color:var(--rust)}
+.wrap{flex-wrap:wrap}
+.start{align-items:flex-start}
+.intro h2{margin:10px 0 6px;font-size:27px}
+.intro p,.sub{color:var(--dim);overflow-wrap:anywhere}
+.intro .eyebrow{color:#487464}
+.intro .spread>.flex{flex-shrink:0}
+.tabbar{gap:24px;padding:0 30px;border-bottom:1px solid var(--line);overflow:auto}
+.tabbar button{border:0;padding:4px 0 13px;background:transparent;border-bottom:3px solid transparent;border-radius:0;color:var(--dim);white-space:nowrap}
+.tabbar button[aria-pressed=true]{color:var(--green);border-color:var(--green)}
+.tabbar button:hover{color:#162b24}
+.badge{background:#eef3ef;padding:2px 7px;font-size:12px;border-radius:6px}
+.tasks{padding-top:12px}
+.task{display:flex;align-items:flex-start;gap:8px;padding:13px 0;border-bottom:1px solid #ebefeb}
+.task label{display:flex;flex:1;align-items:flex-start;gap:13px;font-weight:400;font-size:15px;cursor:pointer;padding:3px 0}
+.task label>span,.break{overflow-wrap:anywhere;min-width:0}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--green);margin:2px 0;flex-shrink:0;cursor:pointer}
+.task input:checked+span{color:#61766a;text-decoration:line-through}
+.task button{padding:6px;color:#668075}
+.tint{background:#f3f6f1;color:#36584c;border-radius:11px;padding:16px 18px;font-size:14px;overflow-wrap:anywhere}
+.tint b{color:var(--green)}
+.tint p+p{margin-top:6px}
+.tip{background:#faf4e8;color:#79512f}
+.add{margin:11px 0 22px;color:var(--green);padding-left:0}
+.bottom{border-top:1px solid var(--line);padding:15px 24px}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.full{grid-column:1/-1}
+label{display:grid;gap:6px;font-size:14px;font-weight:600;min-width:0}
+input:not([type=checkbox]),textarea,label select{width:100%;min-width:0;line-height:1.5;padding:10px 12px;border:1px solid #cedad1;border-radius:9px;background:white;font-size:15px;font-weight:400}
+textarea{resize:vertical;min-height:78px;display:block}
+input::placeholder,textarea::placeholder{color:#78867e}
+.form{display:grid;gap:18px}
+.stack{display:grid;gap:12px}
+.summary{padding:19px 0;display:flex;justify-content:space-between;gap:15px;align-items:center;border-top:1px solid var(--line)}
+.summary:last-child{padding-bottom:0}
+.summary time{width:105px;flex-shrink:0;font-size:14px;font-weight:600;color:var(--green)}
+.summary .body{flex:1;min-width:0;overflow-wrap:anywhere}
+.summary .sub{font-size:14px;margin-top:3px}
+.summary .actions{flex-shrink:0}
+.note{white-space:pre-wrap;overflow-wrap:anywhere}
+.stamp{font:500 12px/1.5 Consolas,monospace;color:var(--dim)}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;background:#eff4ed;color:#3a584a}
+td button{white-space:nowrap}
+.total td{font-weight:700}
+.source{font:11px Consolas,monospace;color:#657970}
+details{overflow:hidden;min-width:0}
+summary{padding:19px 25px;font-weight:600;color:var(--green)}
+details[open] summary{background:#f0f5ed}
+.article{padding:8px 25px 25px;line-height:1.68;overflow-wrap:anywhere}
+.article table{min-width:550px}
+.article p,.article h3,.article .scroll,.article li{margin:14px 0 0}
+.article h3{margin-top:26px}
+a{color:#115e4d}
+.article a{text-underline-offset:3px}
+footer{display:flex;justify-content:space-between;gap:16px;color:var(--dim);font-size:13px;margin:20px auto 38px}
+#saved{display:flex;gap:6px;align-items:center;color:var(--green);font-size:13px}
+#saved.warn,.warn{color:#9e461b;font-weight:600}
+dialog{border:1px solid var(--line);border-radius:18px;padding:25px 28px;color:var(--ink);width:min(540px,94%);max-height:90vh;box-shadow:0 30px 90px #132f2930}
+dialog::backdrop{background:#0a251e61;backdrop-filter:blur(3px)}
+dialog h2{font-size:22px}
+dialog .spread{margin-bottom:16px}
+dialog .actions{justify-content:flex-end;flex-wrap:wrap}
+dialog .tint{font-size:13px}
+dialog .tint small{display:block}
+#notice{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:13px 20px;background:#153e35;color:white;border-radius:10px;box-shadow:0 10px 30px #19382e22;text-align:center;z-index:5;max-width:94vw;width:max-content}
+[hidden]{display:none!important}
+.only-mobile{display:none}
+hr{border:0;border-top:1px solid var(--line);margin:0}
+@media(max-width:1080px){
+header>div{flex-wrap:wrap;padding:13px 0;gap:6px}
+nav{order:3;width:100%;padding-top:5px}
+.layout{grid-template-columns:240px minmax(0,1fr);gap:15px}
+.pad{padding:22px}
+.tabbar{padding:0 22px;gap:17px}
+.hero-copy{padding:26px}
+.land{width:55%}
+.stat{padding:0 14px}
+}
+@media(max-width:800px){
+.layout{grid-template-columns:minmax(0,1fr)}
+.timeline{display:none}
+.only-mobile{display:flex;gap:8px}
+.only-mobile select{min-width:0;flex:1}
+.land{width:52%;height:78%;bottom:auto;top:0;mask-image:linear-gradient(to bottom,#000 55%,transparent)}
+.stats{margin-top:24px}
+.stat{flex:1;padding:0 10px}
+.summary{flex-wrap:wrap}
+.summary .body{flex-basis:60%}
+.summary .actions{margin-left:auto}
+.hero-copy{padding:22px}
+}
+@media(max-width:570px){
+main,header>div,footer{width:94%}
+.brand{font-size:16px}
+.logo{width:28px}
+header .actions{gap:5px}
+header button{padding:8px 9px;font-size:13px}
+.nav{padding:8px 6px;font-size:12.5px;white-space:nowrap}
+nav{justify-content:space-between;gap:2px}
+nav button svg,.hide-sm{display:none}
+.hero{margin:12px 0 14px;border-radius:14px}
+.hero-copy{padding:20px 15px 16px}
+.hero-copy p{font-size:13px}
+h1{font-size:34px;letter-spacing:-1.2px}
+.eyebrow{font-size:10px;letter-spacing:.9px}
+.land{width:46%;height:62%;opacity:.72;mask-image:linear-gradient(240deg,#000 18%,transparent 68%)}
+.stat{padding:0 6px;min-width:0;white-space:nowrap}
+.stat strong{font-size:17px}
+.stat small,.stat span{font-size:11px}
+.stats{margin-top:18px}
+.pad{padding:18px 16px}
+.intro h2{font-size:23px}
+.tabbar{padding:0 16px;gap:14px}
+.tabbar button{font-size:13px}
+.tasks{padding-top:3px}
+.task label{font-size:14px;gap:10px}
+.meta{gap:12px}
+.task{gap:0}
+.task button{padding:5px}
+.bottom{padding:12px}
+footer{flex-direction:column}
+.actions{flex-wrap:wrap}
+.summary time{width:90px}
+.summary .actions{margin-left:0}
+summary,.article{padding:17px}
+dialog{padding:18px}
+.tabbar .badge{display:none}
+#saved{font-size:12px}
+}
+@media(max-width:380px){
+.nav{font-size:11.5px;padding:9px 4px}
+header button{font-size:12px;padding:8px}
+header .actions button svg{display:none}
+.brand{font-size:15px;gap:6px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);row-gap:13px}
+.stat:nth-child(3){padding-left:0;border:0}
+.stat:nth-child(even){padding-left:15px}
+.tabbar button{font-size:12px}
+.tabbar{gap:12px}
+h1{font-size:30px}
+}
+@media print{header,footer,.land,.timeline,button,.only-mobile,#notice{display:none!important}.layout{display:block}main{width:100%}.hero,.panel,details{box-shadow:none;break-inside:auto}.scroll{overflow:visible}table{font-size:10px}.summary,tr{break-inside:avoid}body{background:white}.hero-copy{padding:12px}details{display:block}.article table{min-width:0}}
+
+/* Work queue and job check-ins */
+.task{display:block;padding:14px 0}
+.task .jobname{min-width:0}
+.task{position:relative}
+.task .taskhead{gap:5px}
+.task .grip{flex:none;align-self:flex-start;width:30px;height:32px;padding:0;cursor:grab;touch-action:none;user-select:none;color:#6d837a}
+.task .grip svg{width:18px;height:22px;pointer-events:none}
+.task .grip:hover,.task .grip[aria-pressed=true]{background:#e5f1e8;color:var(--green)}
+.task .grip:disabled{cursor:default;opacity:.3}
+.task.moving{opacity:.42}
+.task.drop-before::before,.task.drop-after::after{content:"";height:3px;background:var(--green);border-radius:4px;position:absolute;left:0;right:0;z-index:2}
+.task.drop-before::before{top:-2px}
+.task.drop-after::after{bottom:-2px}
+.dragging,.dragging *{cursor:grabbing!important;user-select:none!important}
+.drag-preview{position:fixed;top:0;left:0;z-index:10;pointer-events:none;background:white;color:var(--green);border:1px solid #80aa99;border-radius:10px;padding:11px 15px;box-shadow:0 8px 28px #153f3438;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:14px;font-weight:600}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lane .sort-reset{font-size:12px;padding:4px 8px}
+@media(min-width:591px){.task .jobtools,.task .issue{margin-left:35px}}
+@media(max-width:590px){.task .grip{width:31px;height:36px}.task .taskhead{gap:3px}}
+@media print{.task .grip,.sort-reset{display:none}}
+.jobtools,.filters,.jump{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.jobtools{margin:6px 0 0 32px}
+.jobtools button,.jobtype,.jump button{font-size:12.5px;line-height:1.4;padding:5px 9px}
+.jobtools button{border-color:transparent}
+.jobtools .ready{color:#61766a;font-weight:500}
+.jobtools .ready[aria-pressed=true]{color:#155242;background:#e5f1e8}
+.jobtools .session{border-color:#d7e2dc;color:#225b4c}
+.jobtype{max-width:100%;min-width:0;border:1px solid transparent;border-radius:7px}
+.jobtype:hover{border-color:currentColor}
+.impl,.impl:hover{background:#e6eefb;color:#225282}
+.gpu,.gpu:hover{background:#fdf0d8;color:#884515}
+.read,.read:hover{background:#e3f2e9;color:#185e49}
+.filters{justify-content:space-between;padding:3px 0 11px}
+.filters select{max-width:100%;padding:7px 9px;font-size:13px}
+.filters label{font-size:13px;font-weight:500;color:var(--dim)}
+.group,.lane h3{font-size:15px;color:var(--green)}
+.group{margin-top:16px}
+.lane{margin-top:16px;scroll-margin-top:20px}
+.lane>.spread{padding:10px 12px;background:#f5f7f4;border-radius:9px}
+.lane>small{display:block;margin:15px}
+.read-filter{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;padding:12px 0 4px}
+.read-filter select,.jobtools .study-type{max-width:100%;font-size:13px;padding:6px 9px}
+.read-filter small{flex:1 1 205px;line-height:1.5}
+.jobtools .study-type.available{background:#edf5ee;border-color:#c6ddcc;color:#175445}
+.study-caption{color:#3b6653;font-size:13px;font-weight:600;margin:0 0 6px 35px}
+@media(max-width:590px){.study-caption{margin-left:34px}.read-filter select{width:100%}}
+.jump{margin:10px 0 0}
+.jump button{background:var(--light);color:var(--green)}
+.issue{font-size:13px;color:#964919;padding:5px 0 5px 32px}
+#timers{margin:0 0 20px}
+.watch{display:flex;gap:12px;align-items:center;justify-content:space-between;background:white;border:1px solid var(--line);border-left:4px solid var(--green);padding:13px 20px;border-radius:12px;margin-top:8px;font-size:14px}
+.watch .actions{flex-shrink:0}
+.watch button{padding:7px 9px;font-size:13px}
+.watchtext{min-width:0}
+.watch .clock{display:inline-block;font-weight:600;font-size:13px;color:var(--green);padding-left:7px}
+.watch.overdue{background:#fff8e9;border-color:#d6b890;border-left-color:#a2430f}
+.overdue .clock{color:#9e3c0f}
+#checkBar{position:sticky;top:6px;z-index:3;background:#f2f7f2;border:1px solid #bfd3c5;border-radius:12px;padding:5px 9px;gap:4px;flex-wrap:wrap;box-shadow:0 3px 12px #153a2812}
+#checkBar button{font-size:13px;padding:6px 9px}
+#checkBar.due{background:#fff3df;border-color:#d9a979}
+#checkBar.due #nextCheck{background:#914515;border-color:#914515}
+.lane,.task,.intro{scroll-margin-top:95px}
+.summary .actions{flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:1000px){.summary .actions{max-width:245px}.watch{flex-wrap:wrap}}
+@media(max-width:800px){.summary .actions{max-width:100%;justify-content:flex-start}}
+@media(max-width:590px){
+ .watch{padding:13px}.watch .actions{flex-shrink:1;gap:4px}
+ .watch button{font-size:12px;padding:6px}
+ .jobtools{margin-left:29px;gap:6px}
+ .jobtools button,.jobtype{font-size:12px;min-height:33px}
+ .filters select{width:100%}.filters{gap:7px}
+ .tabbar{gap:12px;padding:0 12px;flex-wrap:wrap}
+ .tabbar button{padding-bottom:7px;font-size:12px}
+ .tabbar .badge{display:none}
+ .intro .flex{gap:6px}
+}
+@media print{.tabbar button[aria-pressed=false],.ready,.session{display:none}.jobtype{appearance:none}.task{break-inside:avoid}}
+
+</style></head>
+<body>
+<header><div>
+<div class="brand"><svg class="logo" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true"><path d="M20 2 39 12 20 22 1 12Z"/><path d="m1 20 6-3.2 13 7 13-7 6 3.2-19 10Z" opacity=".76"/><path d="m1 28 6-3.2 13 7 13-7 6 3.2-19 10Z" opacity=".49"/></svg>VLM Research</div>
+<nav id="nav" aria-label="Planner pages"></nav>
+<div class="actions"><button id="data" title="Backup, restore, export and print">Data</button><button class="primary" id="copy">Save a copy</button></div>
+</div></header>
+<main>
+<section class="hero">
+<svg class="land" viewBox="0 0 720 230" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+<defs>
+<linearGradient id="fade"><stop stop-color="#e9f0e7"/><stop offset=".33" stop-color="#e9f0e7" stop-opacity=".86"/><stop offset=".63" stop-color="#e9f0e7" stop-opacity="0"/></linearGradient>
+<pattern id="lines" width="5" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><path d="M0 0H5" stroke="#fff" stroke-opacity=".2" stroke-width="1.5"/></pattern>
+</defs>
+<circle cx="538" cy="81" r="52" fill="#efb773"/>
+<g fill="none" stroke="#f9fbef" stroke-linecap="round" stroke-width="3"><path d="M421 63h60m-28 6h65m99-17h35m-20 6h56M281 83h106m-69 7h45"/></g>
+<path fill="#c1d6c5" d="m0 152 139-25 72 10 57-23 32 4 94-40 41 26 44-10 60 27 72-33 109-23v165H0Z"/>
+<path fill="#93b7a6" d="m100 214 148-45 69-40 34 6 83-52 41 27 41 9 46 22 79-62 79 24v127H100Z"/>
+<path fill="#e6eee3" d="m392 109 42-26 32 21-20-7-9 4-6-8-7 11-10-3Z"/>
+<path fill="#649481" d="m196 230 76-49 86-38 43 9 124-42 61-47 35 23 23 24 76 25v95Z"/>
+<path fill="#477a68" d="m412 214 94-59 80-92 35 23 23 24 76 25v95Z"/>
+<path fill="url(#lines)" d="m406 221 115-79 65-79-19 60-40 48Z"/>
+<path fill="#f7f5e6" d="m546 94 40-31 35 23 13 14-28-14-4 5-17-12-13 13-4-7Z"/>
+<path d="M586 64V25" stroke="#254f40" stroke-width="2.5"/><path fill="#c96335" d="M587 25q11-4 17 0t18 1l-6 6 5 7q-9 3-17-1t-17 0Z"/>
+<path fill="#336957" d="M145 230q75-12 156-28t168-46q40-15 67-12t62-18q58-34 122-39v143Z"/>
+<path fill="#205446" d="M200 230q79-59 173-44t139 13q75 0 132-34t76-37v102Z"/>
+<path fill="#123d35" d="M349 230q34-13 104-10t149-12q56-12 118-51v73Z"/>
+<path d="M250 213Q336 169 398 189T501 188C547 164 413 179 481 153S599 139 574 110L586 69" fill="none" stroke="#fae5bd" stroke-width="2.3" stroke-linecap="round" stroke-dasharray="4 6"/>
+<g fill="#f7bf76" stroke="#fffaeb" stroke-width="2"><circle cx="397" cy="189" r="4.5"/><circle cx="481" cy="153" r="4.5"/><circle cx="574" cy="110" r="4.5"/></g>
+<g fill="none" stroke="#4d7361" stroke-width="1.8" stroke-linecap="round"><path d="M371 46q6-1 10 4 3-6 9-6m-39 14q5-1 8 3 2-4 7-5m35-23q4 0 7 3 3-4 7-4"/></g>
+<path fill="url(#fade)" d="M0 0h720v230H0Z"/>
+</svg>
+<div class="hero-copy"><div class="eyebrow">NTU FYP &nbsp; / &nbsp; Qwen3-VL-2B</div><h1>Publication sprint</h1><p id="dates"></p><div class="stats" id="stats"></div></div>
+</section>
+<div id="alert" class="tint tip" hidden></div>
+<section id="timers" aria-label="Active reminders" hidden></section>
+<div id="checkBar" class="spread" hidden>
+<button id="nextCheck" class="primary" data-act="showTimers"></button>
+<button class="bare" data-act="readNow">Read while waiting ↓</button>
+</div>
+<div id="view"></div>
+<section id="guide" class="stack" hidden>
+<div class="panel pad form"><h2>Original research guide</h2><p class="sub">The December proposal stays here as a reference when your plans change. Links marked [local] refer to files in the Distillation workspace. External papers require internet access.</p>
+<div class="spread wrap"><button data-act="expand">Expand all</button><button data-act="guideprint">Print guide</button></div></div>
+<details open><summary>Can a quantized VLM learn to use fewer visual tokens?</summary><div class="article"><p><strong>Publication plan · 21 December 2026 to 7 March 2027 · Singapore time</strong></p>
+<p><strong>Preliminary results by 21 January · Complete demonstration and paper draft by 7 March</strong></p>
+<p><strong>December 21–27 belongs to the three supervisor deliverables below.</strong> Keep January 21 as the preliminary research target and reassess it on December 27. The paper still centers on one matched experiment. <strong>When we give Qwen3-VL-2B the same training examples and updates, does exposing it to visual pruning during W8 quantization-aware training (QAT) improve the accuracy of the deployed, pruned model?</strong> Then find out <em>why</em> it works or fails. Use that evidence to decide when to prune and at which layer.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Commitment</th>
+<th style="text-align:right">Recommended</th>
+<th style="text-align:right">Most ambitious</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Focused project work through 21 January</td>
+<td style="text-align:right">237 h</td>
+<td style="text-align:right">254 h</td>
+</tr>
+<tr>
+<td>Focused project work through 7 March, including writing</td>
+<td style="text-align:right">532 h</td>
+<td style="text-align:right">568 h</td>
+</tr>
+<tr>
+<td>Planned A100 GPU-hours through 7 March</td>
+<td style="text-align:right">304</td>
+<td style="text-align:right">348</td>
+</tr>
+<tr>
+<td>Expected rental if the stated lab access holds</td>
+<td style="text-align:right">US$0</td>
+<td style="text-align:right">US$0</td>
+</tr>
+<tr>
+<td>Target by 7 March</td>
+<td style="text-align:right">Three matched seed pairs, mechanism test, held-out evaluation, working demo and full draft</td>
+<td style="text-align:right">Add a validated input-dependent choice of pruning layer and a transfer test, subject to the results below</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are planning estimates. The additional 36 hours and 44 GPU-hours buy <strong>one stronger test</strong>. A publishable outcome depends on the evidence and the novelty review. Acceptance and its timing are outside this schedule.</p>
+<p>This proposal leaves the active checklist <span class="source" title="todo_plan.md">[local]</span> and its video scoring hold in force. Experiments, changes to the baseline or data, rentals, synchronization and external release require separate review. No new run is implied by a calendar date.</p>
+</div></details>
+<details><summary>Why this question is worth the next month</summary><div class="article"><div class="scroll"><table>
+<thead>
+<tr>
+<th>Existing evidence</th>
+<th>Consequence for the paper</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Matched constrained training <span class="source" title="../reproduction/GRACE/experiments/released_bf16_init_32k_b128_p589824_t4096_seed42/experiment_report.md">[local]</span> gave CE-only W8 a 77.37 seven-suite mean versus 74.86 with the GRACE losses, at one training seed. Only 8.33% of training examples had at least 400 visual tokens.</td>
+<td>Preserve the released BF16 SFT start. First isolate pruning exposure with cross-entropy (CE). Check whether it transfers to long inputs before investing in a teacher.</td>
+</tr>
+<tr>
+<td>At 50% retention <span class="source" title="../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/a1_results_20261217.md">[local]</span>, static FastV cost 6.20 percentage points on MMStar. Its measured model speedup was 1.210× on images with 385–576 visual tokens but 0.914× at 4–128. SEED-Bench accounted for all net image time saved.</td>
+<td>MMStar is a cheap stress test. Length is the first simple routing baseline. Check within suites and repeat timing under controlled conditions.</td>
+</tr>
+<tr>
+<td>At 10% <span class="source" title="../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/image_r010_results_20261217.md">[local]</span>, all 35 image comparisons lost quality. Static FastV used 28.2% of the decoder work but achieved 1.016× model speedup. Released BF16 was faster than every reduced W8 model.</td>
+<td>Start at 50%. Show a BF16 reference and the cost of the visual encoder. Avoid promising general acceleration.</td>
+</tr>
+<tr>
+<td>On 850 development video questions <span class="source" title="../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/video_r010_results_20261220.md">[local]</span>, adaptive SparseVLM at nominal 10% got 3.15× model speedup and about 1.77× request speedup against W8, with a 1.76-point accuracy loss. It actually ended at 0.315% retention. Reused timings and output caps affected interpretation.</td>
+<td>Video is the high-upside transfer test. Report actual per-layer counts, total token-layers, memory and complete request times. Use fresh, paired timings for a final claim.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The December “Joint 003” results cover inference on frozen weights. The training comparison below is still open. A good paper would explain <strong>whether the model learns to select better evidence, to use the same evidence better, or simply to tolerate a narrower evaluation setting</strong>.</p>
+</div></details>
+<details><summary>Supervisor week · 21–27 December</summary><div class="article"><p><strong>Feasibility.</strong> Budget 52 focused hours and 36 of the 40 expected lab GPU-hours. This supports a focused attempt at all three supervisor tasks plus a short publication brief. Completing the original week in full as well looks unlikely. Allow roughly 60–80 focused hours for both lists before substantial retraining, based on 16–20 hours for optimization, 14–20 for the speed rule, 12–16 for the retest and 18–24 for the original research design and reading. These are estimates. Keep the publication scope flexible if the gates take longer.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>When</th>
+<th style="text-align:right">Work h</th>
+<th style="text-align:right">GPU-h</th>
+<th>Priority and evidence due</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dec 21–23</td>
+<td style="text-align:right">16</td>
+<td style="text-align:right">6</td>
+<td><strong>Video optimization.</strong> Verify the private prefix, finish EXP-021 pairs 6–8 after approval and review all 16 comparisons. Implement the qualifying changes with source-bound checks. Document any candidate rejected or left unvalidated.</td>
+</tr>
+<tr>
+<td>Dec 23–25</td>
+<td style="text-align:right">14</td>
+<td style="text-align:right">6</td>
+<td><strong>Speed-first quantized inference.</strong> Profile W8 and BF16. Design, implement and measure one rule on short and long clips. Record the speed, accuracy and memory trade-off. Decide whether to retrain the rule or weights. A full retraining cycle remains extra work.</td>
+</tr>
+<tr>
+<td>Dec 25–27</td>
+<td style="text-align:right">14</td>
+<td style="text-align:right">20</td>
+<td><strong>5% video retest.</strong> Prepare and validate a fresh comparison at nominal 5%. After scoring clearance and approval, target adaptive SparseVLM, static FastV and DART on 850 matched questions each. Compare with r10 and full W8.</td>
+</tr>
+<tr>
+<td>By Dec 27</td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">0</td>
+<td><strong>Paper essentials.</strong> Combine the supervisor report with the research question, four-cell comparison, SFT and manifest inventory, tentative holdout and actual deadlines. Flag unresolved assumptions.</td>
+</tr>
+<tr>
+<td>Flexible</td>
+<td style="text-align:right">3</td>
+<td style="text-align:right">4</td>
+<td>Debugging, repeat checks and handoff. Protect this allowance until the last review.</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td style="text-align:right"><strong>52</strong></td>
+<td style="text-align:right"><strong>36</strong></td>
+<td>Four additional lab GPU-hours may be available if the allocation holds. No rental planned.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Decision on December 24.</strong> If the diagnostic, implementation checks or approval are still open, prepare the retest protocol and analyze existing evidence. Keep scoring and answer import paused. If the approved window is short, prioritize adaptive SparseVLM and explicitly carry over missing comparators. If the new execution path changes scoring, budget fresh matched controls before drawing conclusions. Defer extended reading, the detailed training trace and the motivation figure to December 28–29 if necessary. Reassess the January 3 implementation milestone before adding work to week two.</p>
+<p><strong>Why the full queue is risky.</strong> The recovery guide <span class="source" title="../reproduction/GRACE/experiments/video_inference_optimization/recovery_20261221.md">[local]</span> estimates 106 minutes on two GPUs for the remaining pairs, about 3.5 GPU-hours, with a proposed 6 GPU-hour ceiling. At historical r10 request times <span class="source" title="../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/video_r010_results_20261220.csv">[local]</span>, adaptive, static FastV and DART sum to about 17.8 request-hours for 2,550 questions. Adding fixed SparseVLM and BF16 brings that to 33.1 before Dynamic FastV, gate checks, startup or retries. Request-hours are a sizing proxy. A 5% run may differ. The standard runner includes extra arms, so confirm the smaller queue and export are supported before budgeting it.</p>
+<p><strong>Interpretation.</strong> The proposed 5% setting applies at each selection. Adaptive SparseVLM ended at 0.315% of original visual slots at nominal 10%. Its 451 correct answers were three above static FastV, fifteen below unpruned W8. Report per-suite changes, final slots, token-layers and cutoffs. Test the hypothesis that adaptive degrades more slowly. A target of 5% final slots would be a different experiment. See the technical decisions <span class="source" title="video_inference_optimization.md">[local]</span> and active checklist <span class="source" title="todo_plan.md">[local]</span>.</p>
+</div></details>
+<details><summary>Eleven-week calendar</summary><div class="article"><p>The editable weekly tracker <span class="source" title="publication_sprint_tracker.csv">[local]</span> includes the optional hours, planned GPU use and space for actuals. Dates are inclusive. Each row ends in something a supervisor can inspect. GPU time is a ceiling for planning, never a quota.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Week</th>
+<th>Dates</th>
+<th style="text-align:right">Work h</th>
+<th style="text-align:right">GPU-h</th>
+<th>Deliverable and decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Dec 21–27</td>
+<td style="text-align:right">52</td>
+<td style="text-align:right">36</td>
+<td>Prioritize video optimization, speed-first inference and the 5% retest. Deliver the supervisor brief and decide what carries over.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Dec 28–Jan 3</td>
+<td style="text-align:right">52</td>
+<td style="text-align:right">20</td>
+<td>Resolve week-one carryover first. After review, build the smallest training path for one fixed selector. Deliver tests for no-op parity, leakage, labels, gradients, checkpointing and export. Confirm a real parameter update on a tiny approved pilot.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Jan 4–10</td>
+<td style="text-align:right">52</td>
+<td style="text-align:right">28</td>
+<td>Profile both arms for 10 updates and complete an export round trip. Target the first paired development scores by <strong>Jan 10</strong>. If parity fails, use this week for diagnosis. Write methods and known limitations.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Jan 11–17</td>
+<td style="text-align:right">47</td>
+<td style="text-align:right">32</td>
+<td>Finish the matched 256-update pair. Evaluate four packed cells on MMStar and AI2D. Repeat controlled timing and inspect paired errors. If valid, begin an independent seed. Build a command-line comparison for one image.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Jan 18–24</td>
+<td style="text-align:right">47</td>
+<td style="text-align:right">28</td>
+<td><strong>By Jan 21</strong>, deliver the preliminary packet below. Use up to 20 GPU-hours this week before that meeting. Select the explanatory experiment and freeze the February decision rules.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Jan 25–31</td>
+<td style="text-align:right">47</td>
+<td style="text-align:right">32</td>
+<td>Swap selected token IDs between the two trained models on matched prompts. Complete the second seed and start the third if justified. Submit the first four pages to the supervisor for feedback.</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Feb 1–7</td>
+<td style="text-align:right">47</td>
+<td style="text-align:right">32</td>
+<td>Complete three seed pairs for the core test. Compare a simple bypass with one later layer on development data. Add the strongest feasible resizing or uniform control. Freeze the candidate, thresholds, seeds, metrics and test manifest by <strong>Feb 7</strong>.</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Feb 8–14</td>
+<td style="text-align:right">47</td>
+<td style="text-align:right">32</td>
+<td>Evaluate the locked comparison on untouched data once. Repeat timings in alternating order. Produce the main table, uncertainty estimates and a demo that runs end to end on approved examples.</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Feb 15–21</td>
+<td style="text-align:right">47</td>
+<td style="text-align:right">32</td>
+<td>Check transfer to one bounded video workload if cleared, or another approved image domain. Finish the selected ablation. <strong>Freeze scientific results Feb 21.</strong> Send the complete results section and strongest counterexample for review.</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Feb 22–28</td>
+<td style="text-align:right">47</td>
+<td style="text-align:right">24</td>
+<td>Use reserved time only for validity fixes or planned repeats. Assemble a 6–8 page paper draft plus appendix and reusable FYP chapters. Give a mock talk and test the demo from a clean start.</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Mar 1–7</td>
+<td style="text-align:right">47</td>
+<td style="text-align:right">8</td>
+<td>Reconcile every reported number to a run. Incorporate criticism, rehearse twice and prepare a recorded fallback. <strong>Deliver March 7.</strong> No new method development.</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>77 days</strong></td>
+<td style="text-align:right"><strong>532</strong></td>
+<td style="text-align:right"><strong>304</strong></td>
+<td><strong>The final two weeks protect writing and demonstration.</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h3>What counts as preliminary on 21 January</h3>
+<ul>
+<li>One complete, valid seed pair at matched updates, all four packed evaluations, and a second seed if available. Give per-suite scores, paired gains and losses, intervals and actual compute. Include failed runs and an explanation of unresolved checks.</li>
+<li>One plot of task score against measured time, split by input length, and one diagram of exactly where tokens disappear. Include full W8 and BF16 context. Label any historical timings.</li>
+<li>Two pages for the supervisor with the strongest counterexample, two illustrative failure cases cleared for internal use and a decision to continue, change one factor or stop. A null or inconclusive result is a valid preliminary finding. A failed correctness check is a blocker and must be reported as such.</li>
+</ul>
+</div></details>
+<details><summary>The experiment that earns a paper</summary><div class="article"><h3>1 · Isolate training exposure</h3>
+<p>Use the constrained recipe <span class="source" title="../reproduction/GRACE/experiments/released_bf16_init_32k_b128_p589824_t4096_seed42/recipe.env">[local]</span>. Prefer two matched training runs from the <strong>same released BF16 SFT initialization</strong>. Use the saved 32,768-example manifest, subset seed 2026, effective batch 128, 256 updates, 576 visual-token ceiling, 4,096 total tokens, LoRA rank 32, group size 128 and W8A16. Start with seed 42 and predeclare 43 and 44 for repeats. Keep sample order identical within each pair, along with optimizer, trainable modules, precision, augmentation and export. Record actual compute separately. Reuse a historical cell only after equivalence is documented.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Training</th>
+<th>Full-token packed evaluation</th>
+<th>Same fixed pruned evaluation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dense CE-QAT</td>
+<td>A · dense reference</td>
+<td>B · sequential compression</td>
+</tr>
+<tr>
+<td>CE-QAT with pruning active</td>
+<td>C · check full-context cost</td>
+<td>D · joint training</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>D − B</strong> measures the gain at deployment. <strong>C − A</strong> measures full-context change. <strong>(D − B) − (C − A)</strong> tests whether the improvement is specific to the pruned condition. Show all four absolute scores. A large interaction can arise solely because C became worse. This design estimates an effect within W8. A claim about quantization causing the effect needs the corresponding matched BF16 adaptation comparison.</p>
+<p>Start with static FastV keeping 50% after the first two decoder blocks, using only the prompt before the first supervised answer. The rule stays fixed while selected token identities can change. The inference code <span class="source" title="../reproduction/GRACE/evaluation/protocols/fastv_runtime.py">[local]</span> assumes unpadded single-image inputs. Audit the training manifest for multi-turn, text-only and multiple-image cases. Specify their treatment before fitting. Any revised subset needs review and identical controls.</p>
+<p><strong>Validity checks before scaling</strong></p>
+<ul>
+<li>At full retention reproduce dense logits, loss and gradients within predeclared numerical tolerances. Change future answers and verify identical selections. Keep text, labels, original multimodal positions, DeepStack features and cache lengths aligned. Test checkpoint recomputation and multi-token generation.</li>
+<li>Verify finite gradients and actual changes to intended adapters, scales and merger weights. Check that pruning physically shortens the sequence. Compare the training forward <span class="source" title="../reproduction/GRACE/qwen-vl-finetune/qwenvl/train/qat_modules.py#L213">[local]</span> with the merge and bake step <span class="source" title="../reproduction/GRACE/qwen-vl-finetune/qwenvl/train/train_qwen_constrained.py#L290">[local]</span>. Quantizing the base before adding LoRA can differ from quantizing their sum. Measure that gap in both arms and verify packed execution against the baked reference.</li>
+<li>Record model, data, source and environment identities, hardware, seeds, scoring, measured token counts, timing boundaries, GPU-hours, memory, retries and failures. Keep raw artifacts on the approved machine. Follow the project handoff rules <span class="source" title="../AGENTS.md">[local]</span> for manual execution and curated evidence.</li>
+</ul>
+<h3>2 · Explain what changed</h3>
+<p>Use a <strong>token swap</strong> on a fixed development subset. For each example, save each model's retained original visual indices. Evaluate both models with each index set forced at the same boundary. Each model computes its own hidden states. Verify that forcing its own indices reproduces normal predictions. Keep token counts, ordering and positions identical.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Observation</th>
+<th>Next decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The joint model improves with either index set</td>
+<td>Investigate how it uses retained evidence. Test whether the benefit survives at a second budget.</td>
+</tr>
+<tr>
+<td>Both models benefit mainly from indices chosen by the joint model</td>
+<td>Investigate ranking and selection stability. Compare against uniform selection at the same realized count.</td>
+</tr>
+<tr>
+<td>Each model requires its own indices</td>
+<td>Report a model–selector interaction. Check sensitivity to a later pruning point.</td>
+</tr>
+<tr>
+<td>Gains disappear after packing or full-context quality collapses</td>
+<td>Isolate export drift or specialization. Resolve it before claiming recovery.</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are diagnostic interventions. They cannot fully separate changes in earlier representations from downstream processing. If the two index sets almost always match, report the overlap and spend the remaining time on a stronger control.</p>
+<h3>3 · Choose the most ambitious extension the evidence supports</h3>
+<p><strong>First choice · Adaptive layer placement.</strong> On development data compare bypass, 50% after two blocks and 50% after six. Estimate request cost by visual length. Try a length-only threshold first. If failures remain predictable, add one cheap prompt-time feature such as attention concentration at the first decision. Charge the probe to the policy. Select the cheapest action meeting a development quality constraint. Compare against the best fixed choice and length-only rule at similar measured cost. Keep one shared checkpoint across choices. Include actual routing frequencies, token-layers and a failure case. A per-example oracle using answer correctness is a diagnostic upper bound only.</p>
+<p><strong>Alternative · Targeted distillation.</strong> Consider this only when the selector preserves useful evidence but the student still fails, and the 8B teacher is demonstrably better on those development cases. Replace the extra policy work with one matched CE versus CE plus gated logit KD pilot. Keep the teacher full-context, align supervised answer positions after pruning and check loss normalization and memory. Predeclare the weight. Drop relational alignment and controller sweeps from this sprint. Stop if gains vanish after packing or do not justify teacher GPU-hours.</p>
+<p><strong>Highest bar.</strong> If the core effect survives three seed pairs, show the routing policy beats the strongest fixed baseline on untouched data and transfers to one other workload. If the main scientific question becomes precision dependence, substitute a matched BF16 factorial for transfer after approval. Defer a second backbone, broad W4 sweep and new sparse kernels until after the demo.</p>
+</div></details>
+<details><summary>Decide what counts as success before training</summary><div class="article"><p>These proposed thresholds support project decisions. They are neither observed results nor publication requirements.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Proposed rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pursue recovery in January</td>
+<td>Use MMStar as the primary development endpoint and AI2D as a cross-check. Aim for D − B ≥ 2 percentage points on MMStar, positive on AI2D, with C − A ≥ −1 point on each. At the historical 6.20-point MMStar gap, half recovery would be 3.10 points. Recompute the gap using the matched controls.</td>
+</tr>
+<tr>
+<td>Change course</td>
+<td>If the effect is small or reverses, check export, training updates and paired errors. Try <strong>one</strong> justified change, such as later pruning at the same retention. If it fails again, finish the token swap and write up the boundary of recovery. Avoid a search for a lucky seed.</td>
+</tr>
+<tr>
+<td>Claim practical value</td>
+<td>Target at least 1.20× complete request speedup <strong>or</strong> 20% lower peak allocated memory versus matched full W8, at no more than 2 points of quality loss on a declared workload. Report which target was met. If only memory improves, frame the contribution around memory. If neither improves, limit the conclusion to training behavior.</td>
+</tr>
+<tr>
+<td>Claim adaptivity helps</td>
+<td>At comparable request cost, target at least 1 point over the best fixed policy and the length-only rule, or a 10% request-time reduction at comparable quality. Define comparison tolerances before testing. Drop the extra feature when the simple rule ties.</td>
+</tr>
+<tr>
+<td>Submit a strong paper</td>
+<td>Confirm a meaningful effect on untouched examples, show each seed, quantify uncertainty, test a credible competing explanation and include a competitive control. If evidence stays narrow, aim for a focused workshop or technical report while strengthening the main paper.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Protect the test.</strong> The seven historical image suites and 850-question video screen have informed decisions. Treat them as development evidence. Before training, inventory a licensed unused split or new benchmark with a compatible scorer and enough independent examples. Check training overlap, duplicate images and clips. Set aside whole groups. If no such population is available, label results exploratory and treat new seeds as replication on known data. Do not carve a “fresh” test set out of inspected scores.</p>
+<p><strong>Lock one confirmation claim.</strong> By February 7, name one untouched population, one native score and the primary comparison D − B at the fixed 50% budget. Report the mean paired difference across seeds alongside each seed. Use the same resampled examples across seeds when estimating example uncertainty. Treat routing, other suites and budgets as secondary. If the recovery hypothesis fails in development, write down the replacement question and its primary comparison before opening confirmation data.</p>
+<p><strong>Plan for uncertainty.</strong> Store paired numeric correctness for each example where permitted. Resample independent images, MMBench rotation groups or video identities together across arms. Show 95% paired intervals per suite and individual seed effects, including disagreement across seeds. For a rough independent binary example, 10% discordant pairs among 1,500 questions give a 95% half-width near 1.6 points around a small difference. A 1-point gain can easily be unresolved. Estimate precision from the pilot before fixing sample size. A narrow claim needs an interval supporting it. Keep capped or unresolved results inconclusive under the existing rules.</p>
+<p><strong>Time the whole request.</strong> Use the same physical GPU and software path per comparison, warm up, alternate order over at least three paired timing blocks and record contention. Separate input preparation, vision, selection, prefill, decoding and total request time. Report summed-time ratios, median and p95, actual output lengths, peak allocated and reserved memory, cache size and realized tokens by layer. Include fixed-length timing as a diagnostic. Report sensitivity without SEED-Bench and by length within suites. Never combine old and new timings into a single controlled claim.</p>
+</div></details>
+<details><summary>Time and money</summary><div class="article"><h3>How hard to work</h3>
+<p>The plan assumes a full-time break through January 10 and your stated 45–50 project hours per week afterward. The original calendar <span class="source" title="1_initialization_plan.md">[local]</span> estimated another 12–15 hours of term commitments per week. If those still hold, the recommended term schedule means <strong>59–62 hours of work across commitments</strong>. Check actual progress each Friday.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Schedule</th>
+<th>Dec 21–Jan 10, 3 weeks</th>
+<th>Jan 11–Mar 7, 8 weeks</th>
+<th style="text-align:right">Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Recommended</td>
+<td>5 × 9.5 h + 4.5 h Saturday</td>
+<td>5 × 8.5 h + 4.5 h Saturday</td>
+<td style="text-align:right">532 h</td>
+</tr>
+<tr>
+<td>Maximum planned</td>
+<td>5 × 10 h + 6 h Saturday</td>
+<td>5 × 9 h + 5 h Saturday</td>
+<td style="text-align:right">568 h</td>
+</tr>
+</tbody>
+</table></div>
+<p>Keep Sunday free. A 10–12 hour <strong>elapsed day</strong> during the break can include lunch, exercise and breaks. Ten to twelve focused hours every day would mean 770–924 hours over 77 days. I would not budget that. A strong academic record is a reason to attempt the harder analysis early. It gives no dependable conversion to faster debugging, queue availability or acceptance odds.</p>
+<p>A <strong>47-hour term week</strong> has 18 hours for implementation and testing, 8 for experiments and evidence checks, 7 for analysis, 6 for reading and repository tracing, 6 for writing and figures, and 2 for supervisor review and planning. During the break add five hours to code tracing and design. From February 15 move at least 12 implementation hours into writing and rehearsal. Count active monitoring once. Unattended GPU time is separate. After two weeks below 40 focused hours, cut the optional extension and protect confirmation.</p>
+<h3>When to rent</h3>
+<p>Two A100s available 20 hours each give <strong>40 GPU-hours per week</strong>, or 400 through February 28. Assume another 40 only if access continues in March. The recommended plan uses 296 by February 28 and reserves 8 for March. The maximum uses 340 by February 28 and 8 in March. If March access is uncertain, finish the final recorded demo in February. Confirm overlapping windows for training. Two separate 20-hour bookings may not support one two-GPU job.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Cost driver</th>
+<th>Evidence or estimate</th>
+<th>Planning implication</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Six training runs, two per seed</td>
+<td>Dense W8 <span class="source" title="../reproduction/GRACE/experiments/released_bf16_init_32k_b128_p589824_t4096_seed42/experiment_report.md#training-cost-and-diagnostics">[local]</span> used 3.93 GPU-h per run. Assuming joint costs 1–2× dense gives 23.6–35.4 GPU-h for six.</td>
+<td>Replace the multiplier with the 10-update pilot plus measured startup and export overhead. Reserve 40 GPU-h for the core training runs.</td>
+</tr>
+<tr>
+<td>Full image evaluation</td>
+<td>26,995 full W8 requests <span class="source" title="../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/a1_results_20261217.md">[local]</span> took 4,896 model seconds, about 1.36 h per arm before preparation and retries.</td>
+<td>Screen on two suites before expanding. Twelve full arms at that rate imply 16.3 model-hours alone.</td>
+</tr>
+<tr>
+<td>Video evaluation</td>
+<td>850-question screen <span class="source" title="../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/video_r010_results_20261220.csv">[local]</span> took 8.64 summed W8 request-hours. 1,305 questions <span class="source" title="../reproduction/GRACE/experiments/qat_w8a16_fastv_576_seed42/a1_results_20261217.md">[local]</span> took 26.36.</td>
+<td>Four arms at the larger W8 rate would consume about 105 request-hours before startup or retries. Size a smaller, informative transfer comparison from measured throughput.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Allocate the revised 304 GPU-hours as 32 for recovery and correctness, 24 additional hours for speed tests and the 5% retest, 40 for core training, 56 for image comparisons and repeated timings, 48 for mechanism and policy tests, 64 for bounded transfer or confirmation, and 40 for failures, reruns and the demo. These are flexible allowances. The maximum adds 4 for the supervisor week and 40 for one approved extension. Measure <strong>occupied GPUs × elapsed hours</strong> including failures. Summed request time only approximates occupancy for serial execution.</p>
+<p><strong>Spend zero initially.</strong> Reforecast each Friday using measured times, remaining cells, startup and retry rates. Consider renting only if validated work will miss a milestone by at least three days, a paired slot or extra lab time cannot close the gap, and the approved data and environment can move. A blocked correctness check, storage bottleneck or slow video preparation is a poor reason to rent.</p>
+<p>At 30 usable GPU-hours per week through February, the main plan still fits in aggregate with 4 hours to spare. Move work across weeks where dependencies allow. At 20 usable GPU-hours per week the February shortfall is 96 hours. Drop the 64-hour transfer allowance first, preserve the core held-out evaluation, then reprice only the remaining gap.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align:right">Extra A100 40 GB capacity</th>
+<th>Example use of two rented GPUs</th>
+<th style="text-align:right">Compute only</th>
+<th style="text-align:right">With 20% contingency</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">20 GPU-h</td>
+<td>10 h each</td>
+<td style="text-align:right">US$39.80</td>
+<td style="text-align:right">US$47.76</td>
+</tr>
+<tr>
+<td style="text-align:right">40 GPU-h</td>
+<td>20 h each</td>
+<td style="text-align:right">US$79.60</td>
+<td style="text-align:right">US$95.52</td>
+</tr>
+<tr>
+<td style="text-align:right">80 GPU-h</td>
+<td>40 h each</td>
+<td style="text-align:right">US$159.20</td>
+<td style="text-align:right">US$191.04</td>
+</tr>
+</tbody>
+</table></div>
+<p><a target="_blank" rel="noreferrer" href="https://lambda.com/instances">Lambda’s public two-GPU A100 PCIe rate</a> was US$1.99 per GPU-hour when checked on December 21. Prices and availability can change. Requote before spending. Taxes, persistent storage, setup and idle time can exceed the contingency. Allow 4–8 personal hours for a new environment and parity tests. Keep timing pairs on the same hardware. If lab or dataset policy precludes cloud use, reduce scope.</p>
+</div></details>
+<details><summary>Reading and repository mastery</summary><div class="article"><p>Budget <strong>about 80 hours</strong> within the 532 for reading and source tracing. Aim for six close reads of 3–4 hours each, 8–12 targeted abstract and table checks, and roughly 45–50 hours tracing and reproducing small examples. Stop each reading session with a control, a predicted failure or a paragraph for the paper. The comparisons below come from an initial abstract screen. Check full methods and current versions before asserting novelty.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>By</th>
+<th>Read or trace</th>
+<th>Produce</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dec 28 if deferred</td>
+<td><a target="_blank" rel="noreferrer" href="https://arxiv.org/abs/2609.34867">P4Q</a>, <a target="_blank" rel="noreferrer" href="https://arxiv.org/abs/2604.17320">QUOTA</a> and a targeted check of <a target="_blank" rel="noreferrer" href="https://arxiv.org/abs/2604.02816">QAPruner</a></td>
+<td>A table separating post-training calibration, quantization-aware scoring and offline layer allocation from matched weight-only QAT. Broad joint compression is already covered.</td>
+</tr>
+<tr>
+<td>Dec 29</td>
+<td><a target="_blank" rel="noreferrer" href="https://arxiv.org/abs/2610.33688">Rescuing Your Pruning</a> and <a target="_blank" rel="noreferrer" href="https://arxiv.org/abs/2602.18846">DUET-VLM</a></td>
+<td>Explain how each controls extra training, where it prunes and what its speed metric includes. Identify the closest recovery baseline.</td>
+</tr>
+<tr>
+<td>Jan 3</td>
+<td>Revisit GRACE and work through the local workbook <span class="source" title="../learning/README.md">[local]</span> training, quantization and export sections. Trace static FastV and one LLMC reference implementation.</td>
+<td>Hand-work a two-token decode, a shifted-label example and a quantized LoRA merge. Explain where each can silently alter the result.</td>
+</tr>
+<tr>
+<td>Jan 24</td>
+<td><a target="_blank" rel="noreferrer" href="https://arxiv.org/abs/2610.36986">LearnPrunerV2</a>, FastV and SparseVLM schedules. Inspect one alternative sparse-attention approach for at most one day.</td>
+<td>Explain the cost of an extra decision, the simplest competitive baseline and why the agreed extension deserves compute.</td>
+</tr>
+<tr>
+<td>Feb 7 and Mar 1</td>
+<td>Repeat the closest-work search, including citations and new preprints.</td>
+<td>Update a one-page novelty matrix with code availability, model, precision, training cost, quality, timing boundary and untested assumption. Narrow the claim if overlap appears.</td>
+</tr>
+</tbody>
+</table></div>
+</div></details>
+<details><summary>What to show on March 7</summary><div class="article"><ol>
+<li><strong>Five-minute demo.</strong> Use an approved short input, a long input and a failure case. Compare full W8, sequential and joint models on the same prompt. Reveal retained visual positions by layer and show quality, latency components and memory. Include adaptive routing only if validated. Use clearly labeled prerecorded evidence if the GPU is unavailable.</li>
+<li><strong>Research package.</strong> Deliver a full paper draft, the FYP methods and results chapters, a one-page summary, three figures, a results table with uncertainty, a failure appendix and a reproducibility index. Link each number to a reviewed report. Keep restricted materials private.</li>
+<li><strong>Submission decision.</strong> Ask the supervisor for a critical review of novelty, authorship, venue fit and release permissions. If the evidence holds, target a main-track submission in efficient multimodal learning or ML systems. Recheck official deadlines and anonymity rules before any public release. If a reviewer could explain the result with a simple control, run that control first.</li>
+</ol>
+<p>The older project calendar places the report around March 16. Treat that as provisional. Reserve <strong>March 8–15</strong> for FYP integration and review, then <strong>March 17–April 15</strong> for 40–60 additional hours of author revisions and one reviewer-driven check if the academic calendar allows. Aim for a submission-ready manuscript by April 15, subject to the actual graduation date, venue and supervisor approval.</p>
+</div></details>
+
+</section>
+<noscript>Open this file in a browser with JavaScript enabled to review the plan or record progress.</noscript>
+</main>
+<footer><span id="saved" role="status"></span><span>Private to this browser · Save a copy to keep updates with the file.</span></footer>
+<dialog id="modal"><div class="spread"><h2 id="modalTitle"></h2><button type="button" id="close" aria-label="Close dialog">×</button></div><div id="modalBody"></div></dialog>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<div id="notice" role="status" hidden></div>
+<span id="moveHint" class="sr-only">Drag to reorder. With a keyboard, press Space or Enter to grab, use Up and Down to move, then press Space or Enter to drop or Escape to cancel.</span>
+<span id="moveStatus" class="sr-only" role="status"></span>
+<script type="application/json" id="snapshot">null</script>
+<script>
+'use strict';
+const original=document.documentElement.cloneNode(true);
+const BASE={"weeks": [{"short": "Video optimization", "title": "Supervisor priorities", "start": "2026-12-21", "end": "2026-12-27", "goal": "Finish video optimization + benchmark a speed rule + retest nominal 5% video", "fallback": "Preserve the scoring hold until cleared. Prioritize adaptive SparseVLM and label partial results.", "work": 52, "gpu": 36, "tasks": ["Verify the EXP-021 receipts. After approval, complete pairs 6–8 on the original devices and review all 16 comparisons plus EXP-020.", "Implement qualifying video optimizations in a separate path. Verify parity, throughput and memory across affected methods and long inputs before promotion.", "Profile short and long clips against BF16. Rank W8 bottlenecks by complete request time and fresh questions per GPU-hour. Review W4 separately.", "Design and benchmark one faster inference rule against matched W8. Document accuracy and memory costs. Decide whether the rule or model needs retraining and scope any required follow-up.", "Validate a fresh nominal 5% queue and export for adaptive SparseVLM, static FastV and DART. Check stage counts. Keep scoring paused until reviewed and approved.", "Retest the 850 matched video questions after clearance. Compare with 10% and full W8 by suite. Report paired changes, realized retention, cutoffs and cost. Mark partial coverage explicitly.", "Prepare a one-page supervisor brief with the hypothesis, four comparison cells and a result that would challenge the hypothesis.", "Check the common SFT start, training manifest, source revisions and overlapping GPU windows. Identify an untouched evaluation population.", "If time permits, trace one example from prompt and visual positions to shifted labels and packed export. Otherwise move this to Dec 28–29.", "Compare P4Q, QUOTA and QAPruner by Dec 29. Agree on a primary score, a useful effect and a stop rule."]}, {"short": "Training pipeline", "title": "Build the training path", "start": "2026-12-28", "end": "2027-01-03", "goal": "Training parity and one verified update", "fallback": "Stop scaling until labels and export pass", "work": 52, "gpu": 20, "tasks": ["Trace the GRACE trainer and static FastV. Read Rescuing Your Pruning and DUET-VLM.", "After review, implement one prompt-only selector with 50% retention after the first two decoder blocks.", "Test dense parity, future-answer leakage, labels, positions, checkpointing and finite gradients.", "Verify an effective parameter update and the packed export on an approved pilot."]}, {"short": "First comparison", "title": "Get the first paired scores", "start": "2027-01-04", "end": "2027-01-10", "goal": "Ten-update cost and first paired development scores", "fallback": "Diagnose any wrong selection or packed output", "work": 52, "gpu": 28, "tasks": ["Profile 10 updates of each training arm. Record memory, throughput, export overhead and failures.", "Compare native LoRA, merged weights and packed inference. Investigate any unexplained drift.", "Collect initial paired development scores if the checks pass. Update the compute forecast.", "Write the methods section and identify known limitations."]}, {"short": "Matched controls", "title": "Finish the matched training pair", "start": "2027-01-11", "end": "2027-01-17", "goal": "Four packed cells and repeat timing", "fallback": "Protect first seed and defer second", "work": 47, "gpu": 32, "tasks": ["Complete or verify two matched 256-update runs with the same seed, data order, optimizer and trainable modules.", "Evaluate both packed models with full and pruned inputs on MMStar and AI2D.", "Inspect paired gains and losses and repeat timing by input length on the same device.", "Build a one-image comparison. Start a second seed only after validity checks."]}, {"short": "Preliminary results", "title": "Present preliminary results", "start": "2027-01-18", "end": "2027-01-24", "goal": "Jan 21 preliminary report and February protocol", "fallback": "Report uncertainty and choose one correction", "work": 47, "gpu": 28, "tasks": ["Report all four cells, uncertainty, actual cost, failed runs and gaps in validation.", "Draw the retention diagram and plot score against measured cost by input length.", "Prepare two pages for supervisor review with a counterexample and a decision to continue, revise or stop.", "Choose a mechanism test. Review layer schedules and freeze the February decision rules."]}, {"short": "Token swap", "title": "Explain what changed", "start": "2027-01-25", "end": "2027-01-31", "goal": "Token swap and seed replication", "fallback": "Check overlap before further swaps", "work": 47, "gpu": 32, "tasks": ["Measure overlap between selected token IDs on matched examples.", "Force each model’s own indices and verify reproduction. Then swap the index sets while retaining original positions.", "Interpret changes in selection and evidence use. Replicate the core comparison if justified.", "Share four draft pages for supervisor feedback."]}, {"short": "Layer placement", "title": "Choose the final comparison", "start": "2027-02-01", "end": "2027-02-07", "goal": "Three seed pairs and locked confirmation plan", "fallback": "Drop optional extension before dropping controls", "work": 47, "gpu": 32, "tasks": ["Complete three matched seed pairs if justified. Show all individual effects.", "Compare bypass, early pruning and one later layer. Include a length-only rule and a simple control.", "Choose one extension based on the evidence. Avoid simultaneous distillation and policy sweeps.", "Freeze the primary claim, thresholds, seeds, evaluation population, metrics and candidate before opening the test data."]}, {"short": "Confirmation", "title": "Test on untouched data", "start": "2027-02-08", "end": "2027-02-14", "goal": "Held-out comparison and runnable demo", "fallback": "Mark known data exploratory if no clean holdout", "work": 47, "gpu": 32, "tasks": ["Run the locked comparison once on an approved untouched population. If unavailable, label replication on known data clearly.", "Repeat paired timings in alternating order. Record memory, preprocessing and complete request time.", "Build the main results table with uncertainty and each seed shown separately.", "Run the complete demo on approved examples."]}, {"short": "Transfer test", "title": "Check transfer and freeze results", "start": "2027-02-15", "end": "2027-02-21", "goal": "Transfer check and results freeze", "fallback": "Use approved image domain if video remains blocked", "work": 47, "gpu": 32, "tasks": ["Test one bounded, approved video workload if cleared, or a second approved image domain.", "Finish the selected ablation and inspect the strongest counterexample.", "Freeze the scientific results. Document unresolved issues.", "Send the results section and counterexample for review."]}, {"short": "Paper draft", "title": "Write the complete draft", "start": "2027-02-22", "end": "2027-02-28", "goal": "Full paper draft and recorded fallback", "fallback": "Prioritize validity fixes and finish recording", "work": 47, "gpu": 24, "tasks": ["Finish planned repeats or validity fixes. Reconcile each figure with its source.", "Assemble a 6–8 page manuscript, appendix and FYP chapters.", "Rehearse a mock talk and test the demo from a clean start.", "Record a clearly labeled fallback demo before February ends."]}, {"short": "Demonstration", "title": "Deliver the demonstration", "start": "2027-03-01", "end": "2027-03-07", "goal": "Complete demo and supervisor package", "fallback": "Show labeled recording and audited comparison", "work": 47, "gpu": 8, "tasks": ["Verify all numbers against reviewed evidence. Prepare a one-page summary and reproducibility index.", "Show a short input, a long input and a failure case. Compare full W8, sequential and joint training.", "Incorporate criticism and rehearse the five-minute demo twice.", "Deliver the paper draft and demonstration. Agree on revisions, authorship, venue fit and release permissions."]}], "ms": [["2026-12-23", "Video optimization", "Review all 16 diagnostic comparisons and validate any implementation changes. Record outstanding checks."], ["2026-12-25", "Speed-first inference", "Benchmark an inference rule against W8 on short and long inputs. Decide whether retraining is necessary."], ["2026-12-27", "5% video retest", "Compare adaptive SparseVLM, static FastV and DART after scoring clearance. Document incomplete arms and actual retention."], ["2026-12-27", "Supervisor and paper brief", "Report progress and setbacks. Preserve the four-cell design, training inventory and holdout plan."], ["2027-01-03", "Training path", "Correctness checks and one verified update."], ["2027-01-10", "First paired scores", "A working comparison and a revised cost estimate."], ["2027-01-21", "Preliminary results", "Four packed evaluations, error analysis, uncertainty and a supervisor decision."], ["2027-01-31", "Mechanism study", "Test whether the models choose or use retained evidence differently."], ["2027-02-07", "Method freeze", "Lock the strongest justified method and the confirmation protocol."], ["2027-02-14", "Held-out evaluation", "Check replication, cost and uncertainty on untouched inputs."], ["2027-02-21", "Results freeze", "Transfer test if feasible and a reviewed results section."], ["2027-02-28", "Full paper draft", "Manuscript, appendix and recorded demo."], ["2027-03-07", "Project demonstration", "Five-minute demonstration, supervisor package and draft."], ["2027-04-15", "Submission-ready manuscript", "Provisional. Verify actual graduation, venue and supervisor deadlines."]]};
+const $=id=>document.getElementById(id);
+const icons={
+ down:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+ up:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',
+ edit:'m15 5 4 4M4 20l5-1L21 7l-4-4L5 15Z',
+ book:'M3 4h5l4 2 4-2h5v15h-5l-4 2-4-2H3ZM12 6v15',
+ calendar:'M4 5h16v16H4ZM8 3v4m8-4v4M4 10h16M8 14h1m3 0h1m3 0h1m-9 3h1m3 0h1',
+ flag:'M5 21V4q4-2 8 0t7 0v10q-3 2-7 0t-8 0',
+ chart:'M4 4v16h17M8 15v-4m5 4V5m5 10V9',
+ check:'m4 12 5 5L20 6',right:'m9 6 6 6-6 6',left:'m15 6-6 6 6 6',
+ plus:'M12 5v14M5 12h14',close:'M6 6l12 12M6 18 18 6',
+ copy:'M8 8h13v13H8ZM4 16H3V3h13v1',
+ data:'M4 6q8-6 16 0v12q-8 6-16 0V6q8 6 16 0M4 12q8 6 16 0'
+};
+function icon(k){return '<svg class="symbol" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.85" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'}
+function esc(s){return String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")}
+const btn=(label,act,i='',cls='',ic='')=>'<button type="button" class="'+cls+'" data-act="'+act+'" data-i="'+i+'">'+(ic?icon(ic):'')+esc(label)+'</button>';
+const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+const money=n=>'$'+fmt(n);
+const now=()=>new Date().toISOString();
+const stamp=s=>new Date(s).toLocaleString('en-GB',{timeZone:'Asia/Singapore',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' SGT';
+const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Singapore'}).format(new Date());
+const date=(s,y=false)=>new Date(s+'T12:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',...(y?{year:'numeric'}:{})});
+const shift=(s,n)=>new Date(new Date(s+'T12:00Z').getTime()+n*86400000).toISOString().slice(0,10);
+const pad=n=>String(n).padStart(2,'0');
+const states=['Planned','In progress','Blocked','Done','Deferred'];
+const tone=s=>({'In progress':'live',Done:'done',Blocked:'stuck'}[s]||'');
+const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+const logKeys=['progress','setback','next','evidence'], amountKeys=['actual','lab','rented','cost'];
+// A blueprint entry either assigns a type to one existing checkpoint or
+// separates its discussion, operator-run experiment and interpretation.
+// The old task text stays in BASE so migrated checklists can be matched exactly.
+const types={impl:'Implementation',gpu:'GPU Monitor',read:'Readings and Understanding'};
+const periods={impl:[30,45],gpu:[20,60,90,120],read:[]};
+const intervalLabel=n=>n===20?'Pilot / dry run · 20 min':n>=60?'Full run · '+n+' min':n+' min';
+const planJobs=[
+ [
+  [['read','Check the latest EXP-021 handoff and private receipts. Identify any outstanding pairs before resuming.'],
+   ['gpu','After approval, monitor only outstanding EXP-021 work on the original devices. Keep scoring and answer import on hold.',20],
+   ['read','Review the 16 comparisons and EXP-020 receipt. Check repeatability and note missing evidence before promotion.']],
+  [['impl','Agree on the qualifying changes and implement a separate, versioned video path with local tests.'],
+   ['gpu','Monitor the approved parity, throughput and memory pilot for affected methods and the longest inputs.',20]],
+  [['gpu','Monitor matched W8 and BF16 profiles on short and long clips after approval.',20],
+   ['read','Rank preparation, vision, prefill, selection and decode costs by request time and throughput. Review W4 separately.']],
+  [['impl','Design and implement one speed-oriented inference rule against unchanged W8 weights.'],
+   ['gpu','Monitor the matched W8 benchmark on short and long clips. Record latency, throughput, memory and accuracy.',20],
+   ['read','Assess the speed and accuracy trade-off. Decide whether retraining is justified and scope any follow-up.']],
+  [['impl','Prepare and test a fresh nominal 5% queue and export for adaptive SparseVLM, static FastV and DART. Keep Dynamic FastV deferred.'],
+   ['gpu','After approval, monitor a 5% pilot. Verify retention at each stage, output isolation and export before scoring.',20]],
+  [['gpu','After review and scoring clearance, monitor the 850-question video retest. Prioritize adaptive SparseVLM if constrained.',60],
+   ['read','Compare 5% with 10% and full W8 by suite. Report paired changes, realized retention, cutoffs, cost and partial coverage.']],
+  [['impl','Draft the supervisor brief with evidence, costs, setbacks and carryover. Include the hypothesis, four comparison cells and a counterexample.']],
+  'read','read','read'
+ ],
+ ['read','impl','impl','gpu'],
+ ['gpu','read',[['gpu','After validity checks, monitor paired development scoring.',20],['read','Review paired scores and update the compute forecast.']],'impl'],
+ ['gpu','gpu',[['read','Inspect paired gains and losses by input length.'],['gpu','Monitor repeated timings by input length on the same device.',60]],
+  [['impl','Build the one-image comparison and verify input alignment.'],['gpu','After validity checks, monitor a second matched seed if approved.',90]]],
+ ['impl','impl','impl','read'],
+ [[['impl','Implement the matched token-ID overlap diagnostic.']],[['impl','Implement the own-index reproduction check and token swap with original positions.'],['gpu','Monitor the approved own-index check and token-swap pilot.',20]],
+  [['read','Interpret changes in selection and the use of retained evidence.'],['gpu','Monitor replication of the core comparison if justified and approved.',90]],'impl'],
+ [[['gpu','Monitor the remaining matched runs for three seed pairs if justified.',90],['read','Review individual seed effects and failure cases.']],
+  [['impl','Implement bypass, early and later pruning plus length-only and simple controls.'],['gpu','Monitor matched development evaluations of the layer choices and controls.',60]],'read','read'],
+ ['gpu','gpu','impl','gpu'],
+ ['gpu',[['gpu','Monitor the selected ablation after approval.',60],['read','Inspect the strongest counterexample and explain what it changes.']],'read','impl'],
+ [[['impl','Resolve identified validity issues and verify any fixes locally.'],['gpu','Monitor remaining approved repeats if needed.',60],['read','Reconcile each figure with its evidence.']],'impl',
+  [['read','Rehearse the mock talk and identify gaps in the explanation.'],['gpu','Monitor a clean-start demo test on approved examples.',20]],'impl'],
+ [[['read','Verify all numbers against reviewed evidence.'],['impl','Prepare the one-page summary and reproducibility index.']],'impl','read','impl']
+];
+const milestoneJobs=['impl','impl','gpu','impl','impl','gpu','read','read','read','gpu','read','impl','impl','impl'];
+const groups=['1 · Video optimization / Dec 21–23','2 · Speed-first inference / Dec 23–25','3 · 5% video retest / Dec 25–27','Publication essentials / Dec 27','Flexible / carry to Dec 28–29'];
+function makeJob(text,kind,mins,group){
+ return {text,kind,done:false,ready:false,minutes:mins??(kind==='gpu'?60:30),...(group!==undefined?{group}:{})}
+}
+const defaults=new Map();
+BASE.weeks.forEach((w,wi)=>w.tasks.forEach((text,j)=>{
+ const spec=planJobs[wi][j];
+ const group=wi===0?Math.floor(j/2):undefined;
+ const rows=typeof spec==='string'?[[spec,text,wi===1||wi===2||wi===7&&j===3?20:undefined]]:spec;
+ defaults.set(text,rows.map(([kind,label,mins])=>makeJob(label,kind,kind==='gpu'?mins:undefined,group)));
+}));
+function guessJob(text){
+ if(/^(monitor|run |retest|profile |launch |evaluate |train |benchmark )/i.test(text))return 'gpu';
+ if(/^(read|review|learn|compare|understand|trace|study|check |verify |inspect|analy[sz]e|interpret)/i.test(text))return 'read';
+ return 'impl'
+}
+// Each pair is independent, including the two exercises within a pair.
+const studyPairs=[
+ ["Video preparation", "Draw a timeline for three clips with CPU preparation of 6, 2 and 5 seconds and GPU inference of 4, 9 and 3 seconds. Compare serial execution with one-clip lookahead. Label GPU idle time and the cold start.", "Using learning/README.md V1–V2, sketch two video groups separated by timestamps and split across prefill chunks. Mark features, positions and KV state. Write three invariants a faster implementation must preserve."],
+ ["Quantized inference speed", "For a hypothetical 100 ms request, preparation costs 40 ms, vision 25, packed prefill 25 and decode 10. Calculate the overall speedup if prefill doubles in speed, then if prefill takes zero time. Name the next bottleneck.", "Read learning/README.md Q4 and the existing W4/W8 runtime review from Dec 17. Diagram where codes, scales and activations move in one linear layer. Give two reasons why smaller weights can still take longer and a measurement for each."],
+ ["Adaptive SparseVLM", "Start with 80,000 visual slots. Compare one 5% selection with three successive 5% selections in an idealized model with no recycling. Sketch the counts and explain why they cannot predict real SparseVLM retention.", "Read learning/README.md S3–S4 and the Dec 20 EXP-019 correctness audit. Draw two ways visual evidence can survive pruning, then design one control each for ranking, recycled features and early-layer context. Specify what to hold fixed."],
+ ["Supervisor brief", "Use the archived EXP-019 comparison of 451 versus 448 correct answers on 850 questions. Write a two-sentence supervisor update that separates the observed difference from what it can establish. Mention unequal retention.", "Draw the four-cell design from the research guide. Invent scores where the joint model improves under pruning but loses full-context quality. Write the three contrasts and one reason that a large interaction can mislead."],
+ ["Training prerequisites", "Using learning/README.md Q3, take a base weight of 0.4, adapter delta of 0.4 and unit scale. Hand-calculate round(base) + delta and round(base + delta). Explain one export check suggested by the difference.", "Read the QAPruner and QUOTA entries in plans/llmc_qat_reading_guide.md. Compare what is quantized, how tokens are scored and when the budget is chosen. Draft one claim that would need a matched training baseline."],
+ ["Training path", "In a toy two-turn conversation, underline the supervised assistant tokens and circle the last prompt token allowed to select images for the first answer. Change that answer and write what must stay identical.", "Use learning/README.md T3–T5 and Q1. Trace a 1 × 24 × 32 grid with spatial merge size 2 through one update. Tabulate patch rows, visual slots, trainable modules and the difference between a microbatch and an optimizer step."],
+ ["Export and profiling", "A hypothetical two-GPU profile takes 90 seconds to load, 20 seconds per update and 60 seconds to export. Estimate wall time and GPU-hours for 256 updates. Explain why multiplying a ten-step total by 25.6 is biased.", "Read learning/README.md Q2–Q4. Build a comparison table for native LoRA, merged weights, baked quantization and packed inference. For each transition, identify a tensor to compare and a symptom that would localize numerical drift."],
+ ["Matched controls", "Suppose two classifiers both score 80/100. Construct one paired table with identical decisions and another with 20 gains and 20 losses. Explain why aggregate accuracy alone cannot distinguish them.", "Read the Images section of the Dec 17 A1 report. Compare static FastV’s overall timing with the timing excluding SEED-Bench. Sketch a length-stratified plot and identify one confounder that survives pooling."],
+ ["Preliminary results", "Using hypothetical paired scores A=80, B=74, C=79 and D=77 for dense/full, dense/pruned, joint/full and joint/pruned, compute the pruned gain, full-context change and interaction. State the denominator for relative recovery.", "Use the Dec 17 A1 report as a mock reviewer. Write three challenges to a universal acceleration claim covering timing boundaries, repeated inputs and output caps. Pair each with a concrete analysis or narrower claim."],
+ ["Mechanism study", "Two models keep original visual indices {1,3,5,7} and {1,2,5,8}. Calculate intersection-over-union and the fraction shared relative to one set. Explain why identical retention does not imply identical evidence.", "Read learning/README.md F1 and S4. Design a two-model by two-index-set swap using imaginary IDs. Specify the own-index sanity check, a pattern supporting better evidence use and one ambiguity introduced by merged features."],
+ ["Layer placement", "For 28 decoder layers and 400 visual tokens, calculate visual token-layers when half the tokens are removed after block 2 versus block 6. List two costs this measure ignores.", "Design a paper-only routing example. Full inference takes 100 ms on short inputs and 300 ms on long ones. Pruning takes 110 and 210 ms. A router adds 5 ms. Find the long-input fractions where routing beats both fixed choices and explain how to check quality."],
+ ["Confirmation protocol", "Use learning/README.md V3. For two questions weighted 9 and 1, only the first correct, compute raw and weighted accuracy. Explain which population each number describes.", "Read the sampled-video section of the Dec 17 A1 report. Sketch a paired resampling procedure for six questions from three clips and a second one for rotated MMBench questions. Show which rows must travel together and why."],
+ ["Transfer and failure analysis", "Create two task mixes using hypothetical per-suite accuracy changes of +4 and −2 points. Make the aggregate change switch sign without changing either suite. Write the reporting rule that avoids this trap.", "Read the Dec 20 EXP-019 correctness audit. Construct a failure taxonomy for temporal order, fine detail, language cues and truncation. Write one synthetic example and one discriminating comparison for each."],
+ ["Paper drafting", "Read the Dec 17 A1 timing definitions. Rewrite “pruning is twice as fast” as two testable statements, one about model time and one about complete request time. Leave unknown numbers blank.", "Use the related-work entries in plans/llmc_qat_reading_guide.md. Draft a paragraph distinguishing inference selection, calibration and training exposure. Underline any novelty claim that still needs a full-paper check."],
+ ["Demonstration and defense", "Using a fictional example with eight visual tokens, explain in 90 seconds how a model can save memory without reducing response time. Draw the before-and-after sequence and include the cost of selection.", "Prepare a mock defense from the original research guide. Answer why W8 was chosen, what a matched BF16 control would add, how to detect leakage and what a null result would mean. Give one falsifying example per answer."]
+];
+function addStudyPairs(s){
+ if(s.studyPairsAdded===true)return;
+ studyPairs.forEach(([topic,short,long],i)=>{
+  const w=s.weeks[Math.max(0,i-4)];
+  if(!w)return;
+  const group=i<5?i:undefined;
+  const tasks=[short,long].map((text,n)=>({
+   ...makeJob(text,'read',30,group),study:n?30:15,topic
+  })).filter(item=>!w.tasks.some(t=>t.text===item.text));
+  const last=group===undefined?-1:w.tasks.findLastIndex(t=>t.group===group);
+  w.tasks.splice(last<0?w.tasks.length:last+1,0,...tasks);
+ });
+ s.studyPairsAdded=true;
+}
+const standalone=t=>t.kind==='read'&&(t.study===15||t.study===30);
+function upgradeJobs(s){
+ for(const w of s.weeks){
+  w.tasks=w.tasks.flatMap(t=>{
+   if(t.kind)return [t];
+   const rows=defaults.get(t.text);
+   if(rows&&!t.done)return rows.map(job=>({...job}));
+   // Do not split a completed item or rewrite a user's custom text.
+   const primary=rows?.find(x=>x.kind==='gpu')||rows?.[0];
+   return [{...makeJob(t.text,primary?.kind||guessJob(t.text),primary?.minutes,primary?.group),...t}]
+  });
+ }
+ addStudyPairs(s);
+ for(const m of s.ms){
+  const j=BASE.ms.findIndex(a=>a[1]===m.title);
+  m.kind??=milestoneJobs[j]||guessJob(m.title);
+ }
+ return s
+}
+
+function makeWeek(w){return {...w,tasks:w.tasks.map(text=>({text,done:false})),status:states[0],progress:'',setback:'',next:'',evidence:'',actual:'',lab:'',rented:'',cost:''}}
+function initial(){
+ let weeks=BASE.weeks.map(makeWeek);
+ return {version:1,supervisorWeek:true,id:'publication-20261221',weeks,ms:BASE.ms.map(([due,title,goal])=>({due,title,goal,status:'Planned'})),history:[],index:Math.max(0,weeks.findIndex(w=>w.start<=today()&&w.end>=today())),updated:''}
+}
+function validate(s){
+ const str=a=>typeof a==='string', num=a=>typeof a==='number'&&Number.isFinite(a)&&a>=0&&a<=1e9;
+ const day=a=>str(a)&&/^\d{4}-\d\d-\d\d$/.test(a)&&a>='1900-01-01'&&a<'9999-01-01'&&shift(a,0)===a;
+ if(s?.version!==1||!str(s.id)||!str(s.updated)||!Array.isArray(s.weeks)||!s.weeks.length||!Number.isInteger(s.index)||!s.weeks[s.index]||!Array.isArray(s.ms)||!Array.isArray(s.history))throw Error('Wrong file format.');
+ s.weeks.forEach((w,i)=>{
+ if(w.manualOrder!==undefined&&(!Array.isArray(w.manualOrder)||!w.manualOrder.every(k=>typeof k==='string'&&Object.hasOwn(types,k))))throw Error('Invalid queue order.');
+ if(![w.short,w.title,w.goal,w.fallback,...logKeys.map(k=>w[k])].every(str)||!day(w.start)||!day(w.end)||w.end<w.start||(i&&w.start<=s.weeks[i-1].end)||!states.includes(w.status)||!num(w.work)||!num(w.gpu)||!amountKeys.every(k=>w[k]===''||num(w[k]))||!Array.isArray(w.tasks)||!w.tasks.every(t=>str(t.text)&&typeof t.done==='boolean'))throw Error('Invalid week '+(i+1));
+ });
+ const validKind=x=>typeof x.kind==='string'&&Object.hasOwn(types,x.kind);
+ for(const w of s.weeks)for(const t of w.tasks){
+  if((t.study!==undefined&&![0,15,30].includes(t.study))||(t.topic!==undefined&&!str(t.topic)))throw Error('Invalid reading.');
+  if(t.kind===undefined){
+   if(['due','issue','minutes','ready','group'].some(k=>k in t))throw Error('Missing job type.');
+   continue
+  }
+  if(!validKind(t)||typeof t.ready!=='boolean'||(t.kind!=='read'&&!periods[t.kind].includes(t.minutes))
+     ||(t.issue!==undefined&&!str(t.issue))||(t.group!==undefined&&(!Number.isInteger(t.group)||!groups[t.group]))
+     ||(t.due!==undefined&&(!Number.isSafeInteger(t.due)||t.due<1||t.due>8640000000000000||t.done||t.kind==='read')))throw Error('Invalid job or timer.');
+ }
+ if(!s.ms.every(m=>(m.kind===undefined||validKind(m))&&day(m.due)&&str(m.title)&&str(m.goal)&&states.includes(m.status))||!s.history.every(h=>str(h.label)&&str(h.text)&&str(h.at)))throw Error('Invalid milestone or journal entry.');
+ return s
+}
+// Upgrade the original planner once, leaving edits, checks, dates and logs intact.
+function withSupervisorWeek(s){
+ if(s.supervisorWeek===true)return s;
+ const old={"week": {"short": "Frame the question", "title": "Define the experiment", "start": "2026-12-21", "end": "2026-12-27", "goal": "Supervisor brief and untouched split inventory", "fallback": "Keep video on hold and isolate image work", "work": 52, "gpu": 12, "tasks": ["Prepare a one-page supervisor brief with the hypothesis, four comparison cells and a result that would challenge the hypothesis.", "Check the common SFT start, training manifest, source revisions and overlapping GPU windows. Identify an untouched evaluation population.", "Trace one example from prompt and visual positions to shifted labels and packed export. Review EXP-021 separately and keep scoring on hold.", "Compare P4Q, QUOTA and QAPruner. Agree on a primary score, a useful effect and a stop rule."]}, "milestone": ["2026-12-27", "Research design", "One primary question, credible controls and an independent confirmation plan."]},w=s.weeks[0],plan=BASE.weeks[0];
+ for(const k of ['title','short','goal','fallback','gpu'])if(w[k]===old.week[k])w[k]=plan[k];
+ for(const task of w.tasks){
+  const j=old.week.tasks.indexOf(task.text);
+  if(j>=0)task.text=plan.tasks[j+6]
+ }
+ w.tasks.unshift(...makeWeek(plan).tasks.slice(0,6).filter(t=>!w.tasks.some(x=>x.text===t.text)));
+ const ms=initial().ms;
+ const brief=s.ms.find(m=>m.due===old.milestone[0]&&m.title===old.milestone[1]&&m.goal===old.milestone[2]);
+ if(brief)Object.assign(brief,{title:ms[3].title,goal:ms[3].goal});
+ s.ms.unshift(...ms.slice(0,3).filter(m=>!s.ms.some(x=>x.title===m.title)));
+ s.history.unshift({at:now(),label:'Supervisor priorities added',text:'Video optimization, speed-first inference and the 5% video retest take priority. Review the new tasks and weekly status. Previously entered progress is preserved.'});
+ s.supervisorWeek=true;
+ return s
+}
+let state=upgradeJobs(JSON.parse($('snapshot').textContent)||initial());
+let key='vlm-planner-v1:'+location.pathname+':'+state.id;
+let saveOK=true,paused=false,tab=0,page=0,timer;
+function saved(){
+ $('saved').className=saveOK?'':'warn';
+ $('saved').innerHTML=saveOK?icon('check')+(state.updated?'Saved in this browser':'Autosave ready'):'Browser storage unavailable. Save a copy before closing.';
+}
+function banner(msg){$('alert').hidden=false;$('alert').textContent=msg;$('alert').style.marginBottom='16px'}
+try{
+ const raw=localStorage.getItem(key);
+ if(raw)state=upgradeJobs(withSupervisorWeek(validate(JSON.parse(raw))));
+ else{localStorage.setItem(key,JSON.stringify(state));}
+}catch(e){saveOK=false;paused=true;banner('Browser storage is unavailable or unreadable. You can still work here. Save a copy to keep changes before closing.')}
+function save(){
+ state.updated=now();
+ try{if(paused)throw Error();localStorage.setItem(key,JSON.stringify(state));saveOK=true}
+ catch(e){saveOK=false;banner('Your latest edits are in this tab only. Save a copy now to keep them.')}
+ saved();
+}
+function toast(msg){clearTimeout(timer);$('notice').textContent=msg;$('notice').hidden=false;timer=setTimeout(()=>$('notice').hidden=true,3200)}
+function record(label,text){state.history.unshift({label,text,at:now()})}
+const current=()=>state.weeks[state.index];
+const number=()=>pad(state.index+1);
+const sum=k=>state.weeks.reduce((n,w)=>n+Number(w[k]),0);
+const finished=w=>w.tasks.filter(t=>t.done).length;
+function metrics(){
+ const ws=state.weeks;
+ $('dates').textContent=date(ws[0].start,true)+' – '+date(ws.at(-1).end,true)+'   ·   '+ws.length+' weeks';
+ $('stats').innerHTML=[[ws.filter(w=>w.status==='Done').length,ws.length,'Weeks done'],[fmt(sum('actual')),fmt(sum('work')),'Work hours'],[fmt(sum('lab')+sum('rented')),fmt(sum('gpu')),'GPU hours'],[money(sum('cost')),null,'Rental USD']].map(([n,t,l])=>'<div class="stat"><strong>'+n+(t!==null?' <small>/ '+t+'</small>':'')+'</strong><span>'+l+'</span></div>').join('')
+}
+
+const pages=['Weekly plan','Milestones','Review','Research guide'];
+function render(){
+ cancelMove();
+ metrics();saved();showTimers();
+ $('nav').innerHTML=pages.map((n,i)=>'<button data-act="page" data-i="'+i+'" class="nav" aria-pressed="'+(page===i)+'">'+icon(['calendar','flag','chart','book'][i])+n+'</button>').join('');
+ $('guide').hidden=page!==3;
+ $('view').innerHTML=page===0?weekly():page===1?milestones():page===2?review():'';
+}
+const statusSelect=(status,i='')=>'<select aria-label="Status" class="status '+tone(status)+'" data-status="'+i+'">'+states.map(s=>'<option '+(status===s?'selected':'')+'>'+s+'</option>').join('')+'</select>';
+function weekly(){
+ const w=current(),i=state.index;
+ const side=state.weeks.map((x,j)=>'<button class="week" data-act="week" data-i="'+j+'" aria-current="'+(j===i)+'" title="'+esc(x.status)+'"><span class="num '+tone(x.status)+'">'+(x.status==='Done'?icon('check'):pad(j+1))+'</span><span class="break">'+esc(x.short)+'<small>'+date(x.start)+' – '+date(x.end)+(x.status!=='Planned'?' · '+x.status:'')+'</small></span>'+(x.status==='Blocked'?'<span class="flag">'+icon('flag')+'</span>':'')+'</button>').join('');
+ const mobile='<div class="only-mobile"><select aria-label="Choose week" id="pick">'+state.weeks.map((x,j)=>'<option value="'+j+'" '+(j===i?'selected':'')+'>Week '+pad(j+1)+' · '+esc(x.short)+'</option>').join('')+'</select>'+btn('Add week','append','','','plus')+'</div>';
+ const tabs=[0,3,1,2].map(j=>{const t=['Checklist','Weekly log','Hours & costs','Work queue'][j];return '<button data-act="tab" data-i="'+j+'" aria-pressed="'+(j===tab)+'">'+t+(j===0?'<span class="badge">'+finished(w)+' / '+w.tasks.length+'</span>':'')+'</button>'}).join('');
+ const bottom='<div class="spread bottom">'+(i?btn('Previous','week',i-1,'bare','left'):'<span></span>')+(i+1<state.weeks.length?btn('Next week →','week',i+1):btn('Add week','append','','','plus'))+'</div>';
+ return '<div class="layout">'+mobile+'<aside class="panel timeline"><div class="spread"><h3>Timeline</h3>'+btn('Today','today','','bare')+'</div>'+side+btn('Add week','append','','bare','plus')+'</aside><section class="panel" id="weekPanel"><div class="pad intro"><div class="spread wrap"><div class="eyebrow">Week '+number()+' &nbsp; / &nbsp; '+date(w.start)+' – '+date(w.end,true)+'</div><div class="flex">'+statusSelect(w.status)+btn('Revise week','revise','','bare','edit')+'</div></div><h2 class="break">'+esc(w.title)+'</h2><p>'+esc(w.goal)+'</p></div><div class="tabbar">'+tabs+'</div>'+(tab===0||tab===3?checklist(w):tab===1?journal(w):costs(w))+bottom+'</section></div>'
+}
+let filter='all',openOnly=false,readingView='independent';
+function readingSelect(t,i){
+ const choices=[[0,'Follow-up / other'],[15,'Independent · 15 min'],[30,'Independent · 30 min']];
+ return '<select class="study-type '+(standalone(t)?'available':'')+'" aria-label="Reading dependency and duration for task '+(i+1)+'" data-study="'+i+'">'+choices.map(([n,label])=>'<option value="'+n+'" '+((t.study||0)===n?'selected':'')+'>'+label+'</option>').join('')+'</select>'
+}
+function matchesReading(t){
+ return readingView==='all'||(readingView==='other'?!standalone(t):readingView==='independent'?standalone(t):t.study===Number(readingView))
+}
+function readingPicker(rows){
+ const open=rows.filter(({t})=>t.kind==='read').map(({t})=>t);
+ const free=open.filter(standalone);
+ const choices=[['independent','Independent only',free.length],['15','15 minutes',free.filter(t=>t.study===15).length],['30','30 minutes',free.filter(t=>t.study===30).length],['other','Follow-ups / other',open.length-free.length],['all','All readings',open.length]];
+ return '<div class="read-filter"><select id="readingView" aria-label="Filter readings">'+choices.map(([v,title,n])=>'<option value="'+v+'" '+(v===readingView?'selected':'')+'>'+title+' ('+n+')</option>').join('')+'</select><small>Pick 15 minutes before a pilot check or 30 during implementation. Independent exercises use existing material or toy examples. Capture one takeaway in Weekly log.</small></div>'
+}
+function jobSelect(kind,id,field='job'){
+ const attrs=id===null?'name="kind"':'data-'+field+'="'+id+'"';
+ const label=id===null?'Job type':'Job type for '+(field==='job'?'task ':'milestone ')+(id+1);
+ return '<select class="jobtype '+kind+'" aria-label="'+label+'" '+attrs+'>'+Object.entries(types).map(([k,v])=>'<option value="'+k+'" '+(kind===k?'selected':'')+'>'+v+'</option>').join('')+'</select>'
+}
+function changeKind(t,kind){
+ if(t.kind===kind)return;
+ record('Job type changed',t.text||t.title);
+ state.history[0].text+='\n'+types[t.kind]+' → '+types[kind];
+ t.kind=kind;
+ if('done' in t){
+  delete t.due;delete t.issue;
+  t.minutes=kind==='gpu'?20:30;t.ready=false;
+ }
+}
+function jobRow(t,i,count){
+ const grip='<button type="button" class="bare grip" data-grip="'+i+'" aria-label="Move task '+(i+1)+': '+esc(t.text)+'" aria-pressed="false" aria-describedby="moveHint" title="Drag to reorder · Space, then ↑ or ↓" '+(count<2?'disabled':'')+'><svg viewBox="0 0 16 22" aria-hidden="true" fill="currentColor">'+[4,11,18].map(y=>'<circle cx="5" cy="'+y+'" r="1.8"/><circle cx="11" cy="'+y+'" r="1.8"/>').join('')+'</svg></button>';
+ const box='<label class="jobname"><input type="checkbox" data-task="'+i+'" '+(t.done?'checked':'')+'><span>'+esc(t.text)+'</span></label>';
+ const edit='<button class="bare" aria-label="Edit task '+(i+1)+'" title="Edit or remove task" data-act="task" data-i="'+i+'">'+icon('edit')+'</button>';
+ let tools='';
+ if(!t.done&&t.kind==='read'){
+  tools=readingSelect(t,i)+'<button type="button" class="ready" data-act="ready" data-i="'+i+'" aria-pressed="'+t.ready+'">'+(t.ready?'✓ Pinned':'Pin reading')+'</button>';
+ }else if(!t.done){
+  if(t.due)tools=btn('Timer active ↑','showTimers','','bare');
+  else tools='<button type="button" class="ready" data-act="ready" data-i="'+i+'" aria-pressed="'+t.ready+'" title="Toggle readiness">'+(t.ready?'✓ Ready':'Mark ready')+'</button>'+btn(t.kind==='gpu'?'Monitor':'Start session','start',i,'session');
+ }
+ const section=state.index===0&&t.group!==undefined?groups[t.group]:'';
+ const caption=standalone(t)&&t.topic?'<div class="study-caption break">'+esc((tab===3&&section?section+' · ':'')+t.topic)+'</div>':'';
+ const issue=t.issue?'<div class="issue break"><b>Fix first</b> · '+esc(t.issue)+'</div>':'';
+ return '<div class="task" id="job-'+i+'">'+caption+'<div class="spread start taskhead">'+grip+box+edit+'</div>'+issue+'<div class="jobtools">'+jobSelect(t.kind,i)+tools+'</div></div>'
+}
+function taskList(w,queue){
+ const rows=w.tasks.map((t,i)=>({t,i}));
+ const show=rows.filter(({t})=>!(openOnly||queue)||!t.done);
+ if(queue){
+  const intro='<div class="tint"><b>Plan the next 30–45 minutes</b><p>Discuss a ready implementation first. Start its timer at handoff, check approved GPU runs when due and pick a reading below while you wait.</p><p>Mark jobs ready when their prerequisites are met. Timers only remind you to check manually.</p></div>';
+  const lanes=Object.keys(types).map(k=>{
+   const lane=show.filter(({t})=>t.kind===k&&(k!=='read'||matchesReading(t)));
+   const manual=w.manualOrder?.includes(k);
+   if(!manual)lane.sort((a,b)=>rank(b.t)-rank(a.t));
+   const reset=manual?'<button class="sort-reset" data-act="priority" data-kind="'+k+'">Restore priority order</button>':'';
+   const ready=lane.filter(({t})=>t.ready&&!t.due).length;
+   const stats=k==='read'?ready+' pinned · '+lane.length+' open':ready+' ready · '+lane.filter(({t})=>t.due).length+' active';
+   const picker=k==='read'?readingPicker(show):'';
+   const empty=k==='read'?'No open readings match. Try All readings or choose another week.':'No open jobs here.';
+   return '<div class="lane"><div class="spread wrap"><h3>'+types[k]+'</h3><small>'+stats+'</small>'+reset+'</div>'+picker+(lane.length?lane.map(({t,i})=>jobRow(t,i,lane.length)).join(''):'<small>'+empty+'</small>')+'</div>'
+  });
+  return intro+'<div class="jump">'+['Discuss','Monitor','Read now'].map((v,j)=>btn(v,'lane',j,'bare')).join('')+'</div>'+lanes.join('')
+ }
+ const controls='<div class="filters"><select aria-label="Filter by job type" id="jobFilter">'+[['all','All job types'],...Object.entries(types)].map(([k,v])=>'<option value="'+k+'" '+(filter===k?'selected':'')+'>'+v+' ('+show.filter(({t})=>k==='all'||t.kind===k).length+')</option>').join('')+'</select><label class="flex"><input type="checkbox" id="openOnly" '+(openOnly?'checked':'')+'>Open only</label></div>';
+ let previous;
+ const visible=show.filter(({t})=>filter==='all'||t.kind===filter);
+ const list=visible.map(({t,i})=>{
+  const group=state.index===0?groups[t.group]:null;
+  const head=group&&group!==previous?'<h3 class="group">'+group+'</h3>':'';
+  previous=group;
+  return head+jobRow(t,i,visible.length)
+ }).join('');
+ return controls+(list||'<p class="tint">No matching jobs this week.</p>')
+}
+function rank(t){return t.issue&&t.ready?3:t.ready?2:t.due?1:0}
+
+// Capture the visible order, including filters and the queue's priority sort.
+let move=null;
+function beginMove(grip,event){
+ const lane=grip.closest('.lane');
+ const list=lane||grip.closest('.tasks');
+ const handles=[...list.querySelectorAll('[data-grip]')];
+ const from=handles.indexOf(grip);
+ move={grip,lane,list,rows:handles.map(h=>h.closest('.task')),slots:handles.map(h=>Number(h.dataset.grip)),
+  from,to:from,pointer:event?.pointerId,x:event?.clientX,y:event?.clientY};
+ grip.setAttribute('aria-pressed','true');
+ $('moveStatus').textContent='Grabbed task at position '+(from+1)+' of '+handles.length;
+}
+function markMove(to){
+ const m=move;
+ if(m.to===to)return;
+ m.rows[m.to]?.classList.remove('drop-before','drop-after');
+ m.to=to;
+ if(to<0||to===m.from)return;
+ m.rows[to].classList.add(to<m.from?'drop-before':'drop-after');
+ if(m.pointer===undefined){
+  m.rows[to].scrollIntoView({block:'nearest'});
+  $('moveStatus').textContent='Position '+(to+1)+' of '+m.rows.length;
+ }
+}
+function cancelMove(){
+ if(!move)return;
+ const m=move;
+ move=null;
+ cancelAnimationFrame(m.frame);
+ m.preview?.remove();
+ document.body.classList.remove('dragging');
+ m.grip.setAttribute('aria-pressed','false');
+ m.rows.forEach(row=>row.classList.remove('moving','drop-before','drop-after'));
+ if(m.pointer!==undefined&&m.grip.hasPointerCapture(m.pointer))m.grip.releasePointerCapture(m.pointer);
+ $('moveStatus').textContent='Move canceled';
+}
+function dropMove(){
+ const {slots,lane,from,to}=move;
+ cancelMove();
+ if(to<0||to===from)return;
+ const w=current(),job=w.tasks[slots[from]];
+ // A rank boundary needs the displayed order saved explicitly, or automatic
+ // priority sorting would undo the drop. Hidden rows stay in their slots.
+ const manual=lane&&!w.manualOrder?.includes(job.kind)&&rank(job)!==rank(w.tasks[slots[to]]);
+ if(manual)(w.manualOrder??=[]).push(job.kind);
+ const start=manual?0:Math.min(from,to),end=manual?slots.length:Math.max(from,to)+1;
+ const indices=slots.slice(start,end);
+ const reordered=indices.map(i=>w.tasks[i]);
+ reordered.splice(from-start,1);
+ reordered.splice(to-start,0,job);
+ indices.sort((a,b)=>a-b).forEach((i,n)=>{w.tasks[i]=reordered[n]});
+ save();render();
+ const grip=$('job-'+w.tasks.indexOf(job)).querySelector('.grip');
+ grip.focus({preventScroll:true});
+ grip.closest('.task').scrollIntoView({block:'nearest'});
+ $('moveStatus').textContent='Moved task to position '+(to+1)+' of '+slots.length;
+ if(manual)toast('Manual order enabled for '+types[job.kind]);
+}
+function dragPosition(){
+ const m=move,rect=m.list.getBoundingClientRect();
+ const left=Math.max(6,Math.min(document.documentElement.clientWidth-m.preview.offsetWidth-6,m.x-16));
+ m.preview.style.transform='translate('+left+'px,'+(m.y+12)+'px)';
+ if(m.x<rect.left-12||m.x>rect.right+12||m.y<rect.top-12||m.y>rect.bottom+12){
+  markMove(-1);return
+ }
+ let target=0;
+ for(let j=0;j<m.rows.length;j++){
+  if(j===m.from)continue;
+  const r=m.rows[j].getBoundingClientRect();
+  // Landing on a neighboring handle should move past that row in either direction.
+  if(m.y<(j<m.from?r.bottom-10:r.top+10))break;
+  target++;
+ }
+ markMove(target)
+}
+function scrollDrag(){
+ if(!move?.preview)return;
+ const y=move.y,edge=75;
+ const dy=y<edge?y-edge:y>innerHeight-edge?y-innerHeight+edge:0;
+ if(dy){window.scrollBy(0,Math.max(-16,Math.min(16,dy/4)));dragPosition()}
+ move.frame=requestAnimationFrame(scrollDrag)
+}
+document.addEventListener('pointerdown',e=>{
+ const grip=e.target.closest('[data-grip]');
+ if(!grip||grip.disabled||!e.isPrimary||e.button!==0)return;
+ cancelMove();
+ beginMove(grip,e);
+ grip.setPointerCapture(e.pointerId)
+});
+document.addEventListener('pointermove',e=>{
+ const m=move;
+ if(!m||m.pointer!==e.pointerId)return;
+ if(!m.preview){
+  if(Math.hypot(e.clientX-m.x,e.clientY-m.y)<5)return;
+  m.preview=document.createElement('div');
+  m.preview.className='drag-preview';
+  m.preview.setAttribute('aria-hidden','true');
+  m.preview.textContent=current().tasks[m.slots[m.from]].text;
+  m.preview.style.width=Math.min(490,m.list.clientWidth,document.documentElement.clientWidth-12)+'px';
+  document.body.append(m.preview);
+  document.body.classList.add('dragging');
+  m.rows[m.from].classList.add('moving');
+  m.frame=requestAnimationFrame(scrollDrag)
+ }
+ m.x=e.clientX;m.y=e.clientY;dragPosition()
+});
+document.addEventListener('pointerup',e=>{
+ if(move?.pointer!==e.pointerId)return;
+ if(move.preview){move.x=e.clientX;move.y=e.clientY;dragPosition()}
+ dropMove()
+});
+for(const name of ['pointercancel','lostpointercapture']){
+ document.addEventListener(name,e=>{if(move?.pointer===e.pointerId)cancelMove()})
+}
+window.addEventListener('blur',cancelMove);
+document.addEventListener('focusout',e=>{if(move?.grip===e.target&&move.pointer===undefined)cancelMove()});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&move){e.preventDefault();cancelMove();return}
+ const grip=e.target.closest('[data-grip]');
+ if(!grip||move?.pointer!==undefined)return;
+ if(e.key===' '||e.key==='Enter'){
+  e.preventDefault();
+  if(!e.repeat){if(move)dropMove();else beginMove(grip)}
+ }else if(move&&['ArrowUp','ArrowDown'].includes(e.key)){
+  e.preventDefault();
+  markMove(Math.max(0,Math.min(move.rows.length-1,move.to+(e.key==='ArrowUp'?-1:1))))
+ }
+});
+
+function startTimer(i){
+ const t=current().tasks[i],gpu=t.kind==='gpu';
+ if(t.done||t.due||!periods[t.kind]?.length)return;
+ const prompt=gpu?'Start after you launch an approved job yourself. Check progress, runtime errors and interruptions.':'Agree on the objective, constraints and tests first. Start at handoff and use the wait for reading.';
+ const select='<label>'+(gpu?'Check interval':'Implementation session')+'<select name="minutes">'+periods[t.kind].map(n=>'<option value="'+n+'" '+(n===t.minutes?'selected':'')+'>'+intervalLabel(n)+'</option>').join('')+'</select></label>';
+ form(gpu?'Monitor a GPU job':'Start an implementation session','<p class="break">'+esc(t.text)+'</p><p class="sub">'+prompt+'</p>'+select+'<small>Keep the planner open. It shows reminders in this page and the browser tab. It cannot run jobs, read the server or detect completion.</small>',v=>{
+  t.minutes=Number(v.minutes);t.due=Date.now()+t.minutes*60000;t.ready=false;delete t.issue;
+  if(current().status==='Planned')current().status='In progress';
+  record('W'+number()+' · '+types[t.kind]+' timer started',t.text+'\n'+intervalLabel(t.minutes));
+  commit('Next check · '+stamp(t.due))
+ },'Start timer')
+}
+const baseTitle=document.title;
+function running(){
+ return state.weeks.flatMap((w,j)=>w.tasks.map((t,i)=>({t,i,j}))).filter(({t})=>t.due&&!t.done).sort((a,b)=>a.t.due-b.t.due)
+}
+function showTimers(){
+ const entries=running(),node=$('timers');
+ node.hidden=!entries.length;
+ $('checkBar').hidden=!entries.length;
+ $('checkBar').querySelector('[data-act="readNow"]').hidden=!current().tasks.some(t=>standalone(t)&&!t.done);
+ node.innerHTML=entries.map(({t,i,j})=>{
+  const key=j+'-'+i,gpu=t.kind==='gpu';
+  return '<div class="watch" data-due="'+t.due+'"><div class="watchtext"><b>W'+pad(j+1)+' · '+(gpu?'GPU':'Implementation')+' · '+t.minutes+' min</b> <span class="clock"></span><div class="break">'+esc(t.text)+'</div><small>Check by '+stamp(t.due)+'</small></div><div class="actions">'+(gpu?btn('Checked','checked',key,'primary','check')+btn('Report issue','issue',key):btn('Review work','locate',key))+btn('Stop timer','endTimer',key,'bare')+'</div></div>'
+ }).join('');
+ tick()
+}
+let dueCount=0;
+function tick(){
+ let due=0;
+ for(const el of document.querySelectorAll('.watch')){
+  const mins=Math.ceil((Number(el.dataset.due)-Date.now())/60000);
+  const text=mins>0?'in '+mins+' min':mins===0?'Check now':-mins+' min overdue';
+  const label=el.querySelector('.clock');if(label.textContent!==text)label.textContent=text;
+  el.classList.toggle('overdue',mins<=0);
+  if(mins<=0)due++
+ }
+ const first=$('timers').querySelector('.clock');
+ if(first){
+  $('checkBar').classList.toggle('due',due>0);
+  $('nextCheck').textContent=due?due+' due · View timers':'Next check '+first.textContent;
+ }
+ if(due!==dueCount){
+  document.title=due?'('+due+' due) '+baseTitle:baseTitle;
+  if(due>dueCount)toast('Check due · '+due+' active reminder'+(due===1?'':'s'));
+  dueCount=due
+ }
+}
+function timerAction(act,key){
+ const [j,i]=key.split('-').map(Number),w=state.weeks[j],t=w.tasks[i];
+ const prefix='W'+pad(j+1)+' · ';
+ if(act==='issue'){
+  form('Move to Implementation','<p class="break">'+esc(t.text)+'</p>'+field('Error or interruption','issue','','area','Short description only. Leave out private logs and credentials.',true)+'<small>This stops the reminder, marks the fix ready and logs the setback. It leaves the server job untouched.</small>',v=>{
+   changeKind(t,'impl');t.ready=true;t.issue=v.issue;
+   w.manualOrder=w.manualOrder?.filter(k=>k!=='impl');
+   w.setback=[w.setback,t.text+' — '+v.issue].filter(Boolean).join('\n');
+   record(prefix+'GPU issue',t.text+'\n'+v.issue);
+   state.index=j;page=0;tab=3;commit('Moved to the top of Implementation');
+   $('weekPanel').scrollIntoView()
+  },'Move to Implementation');return
+ }
+ if(act==='checked'){
+  t.due=Date.now()+t.minutes*60000;
+  record(prefix+'GPU checked',t.text+'\nNext check '+stamp(t.due));
+  save();showTimers();if(page===2)render();return
+ }
+ if(act==='locate'){
+  filter='all';openOnly=false;switchWeek(j);
+  $('job-'+i).scrollIntoView({block:'center'});return
+ }
+ delete t.due;
+ record(prefix+'Timer stopped',t.text);
+ commit('Reminder stopped. Task remains open.')
+}
+
+
+function checklist(w){
+ const list=taskList(w,tab===3);
+ return '<div class="pad tasks">'+list+'<div class="spread wrap">'+btn('Add task','task','','bare add','plus')+(state.index<state.weeks.length-1&&finished(w)<w.tasks.length?btn('Carry forward','carry','','bare add','copy'):'')+'</div><div class="tint '+(w.status==='Blocked'?'tip':'')+'"><p><b>If blocked</b> · '+esc(w.fallback)+'</p><p>Planned effort · '+fmt(w.work)+' work hours and '+fmt(w.gpu)+' GPU-hours</p></div><div class="spread wrap" style="margin-top:18px"><small>Mark the week done when you’re ready.</small>'+btn('Log progress','tab',1,'primary','edit')+'</div></div>'
+}
+function field(title,key,value,type='text',hint='',req=false,extra=''){
+ const attrs='name="'+key+'" '+(req?'required ':'')+'placeholder="'+esc(hint)+'" '+(type==='number'?'min="0" max="1000000000" step="any" ':type==='date'?'min="1900-01-01" max="9998-12-31" ':'')+extra;
+ return '<label>'+title+(type==='area'?'<textarea '+attrs+'>'+esc(value)+'</textarea>':'<input '+attrs+' type="'+type+'" value="'+esc(value)+'">')+'</label>'
+}
+const auto=(t,k,ty,h)=>field(t,k,current()[k],ty,h,false,'data-auto');
+function journal(w){
+ return '<div class="pad form">'+auto('Progress and findings','progress','area','What did you learn or finish? Negative results count.')+auto('Setbacks or changes','setback','area','What got in the way? What would help?')+auto('Next decision','next','area','One useful next step, or something to drop.')+auto('Evidence or report reference','evidence','text','A short reference or run ID')+'<div class="spread wrap"><small>Edits save as you type. Keep a dated entry in Review anytime.</small>'+btn('Record update','record','','primary','check')+'</div><div class="tint">Keep private data, credentials and raw logs out of the planner. Saved copies include your notes.</div></div>'
+}
+function costs(w){
+ return '<div class="pad form"><div class="meta">'+auto('Work hours','actual','number','Planned '+w.work)+auto('Lab GPU-hours','lab','number','0')+auto('Rented GPU-hours','rented','number','0')+auto('Rental cost (USD)','cost','number','0')+'</div><div class="tint" id="subtotal">'+subtotals(w)+'</div><p class="minor">Enter totals for this week. Two GPUs running for three hours count as six GPU-hours. Your initial lab estimate was 40 GPU-hours a week. Use Revise week to change your targets.</p></div>'
+}
+function subtotals(w){return '<p><b>Work</b> · '+fmt(w.actual)+' of '+fmt(w.work)+' h planned</p><p><b>Compute</b> · '+fmt(+w.lab + +w.rented)+' of '+fmt(w.gpu)+' GPU-hours planned</p><p><b>Reference rental estimate</b> · '+money(w.rented*1.99)+' for '+fmt(w.rented)+' GPU-hours at $1.99 each, before tax and setup. Only your actual spend goes into the total.</p>'}
+function milestones(){
+ const ms=state.ms.map((m,i)=>({...m,i})).sort((a,b)=>a.due.localeCompare(b.due));
+ return '<section class="panel pad"><div class="spread wrap"><h2>Milestones</h2>'+btn('Add milestone','milestone','','primary','plus')+'</div><p class="sub" style="margin:8px 0 22px">These targets can move independently of weekly work. Changes are recorded in Review.</p>'+ms.map(m=>'<div class="summary"><time>'+date(m.due,true)+'</time><div class="body"><h3>'+esc(m.title)+'</h3><p class="sub">'+esc(m.goal)+'</p></div><div class="actions">'+jobSelect(m.kind,m.i,'milestone-kind')+statusSelect(m.status,m.i)+btn('Edit','milestone',m.i,'bare','edit')+'</div></div>').join('')+'</section>'
+}
+function entry(h){return '<div class="panel pad stack"><span class="stamp">'+stamp(h.at)+'</span><h3 class="break">'+esc(h.label)+'</h3><p class="note">'+esc(h.text)+'</p></div>'}
+function notes(w){
+ return logKeys.map((k,i)=>w[k].trim()?['Progress','Setback','Next decision','Evidence'][i]+' · '+w[k]:'').filter(Boolean).join('\n')
+}
+function review(){
+ return '<section class="stack"><div class="panel pad form"><div class="spread wrap"><h2>Weekly review</h2>'+btn('Export CSV','csv','','','down')+'</div><p class="sub">Compare actual hours with your current plan. The supervisor revision budgets 532 work hours and 304 GPU-hours, including 36 GPU-hours in week one.</p><div class="scroll"><table><thead><tr><th>Week</th><th>Status</th><th>Tasks</th><th>Work h</th><th>GPU-h</th><th>Rental</th></tr></thead><tbody>'+state.weeks.map((w,i)=>'<tr><td>'+btn('W'+pad(i+1)+' · '+date(w.start),'week',i,'bare')+'</td><td>'+w.status+'</td><td>'+finished(w)+' / '+w.tasks.length+'</td><td>'+(w.actual===''?'—':fmt(w.actual))+' / '+fmt(w.work)+'</td><td>'+(w.lab===''&&w.rented===''?'—':fmt(+w.lab + +w.rented))+' / '+fmt(w.gpu)+'</td><td>'+money(w.cost)+'</td></tr>').join('')+'</tbody></table></div></div><h3>Current notes</h3>'+(state.weeks.map((w,i)=>notes(w)?'<div class="panel pad stack"><div class="spread"><h3 class="break">W'+pad(i+1)+' · '+esc(w.title)+'</h3>'+btn('Edit','log',i,'bare','edit')+'</div><p class="note">'+esc(notes(w))+'</p></div>':'').join('')||'<p class="sub">Your weekly log will appear here.</p>')+'<h3>Updates and revisions</h3>'+(state.history.map(entry).join('')||'<p class="sub">Record a weekly update or revise a goal to start your history.</p>')+'</section>'
+}
+const modal=$('modal');
+function popup(title,content){
+ $('modalTitle').textContent=title;$('modalBody').innerHTML=content;
+ if(!modal.open)modal.showModal();
+ modal.scrollTop=0
+}
+$('close').onclick=()=>modal.close();
+function commit(msg){save();modal.close();render();if(msg)toast(msg)}
+function form(title,content,action,submit='Save changes',left=''){
+ popup(title,'<form id="editForm" class="form">'+content+'<p class="warn" id="error" hidden></p><div class="actions">'+left+btn('Cancel','cancel')+'<button class="primary" type="submit">'+submit+'</button></div></form>');
+ $('editForm').onsubmit=e=>{
+ e.preventDefault();
+ const vals=Object.fromEntries(new FormData(e.target));for(const k in vals)vals[k]=vals[k].trim();
+ for(const el of e.target.querySelectorAll('[required]'))if(!vals[el.name])return error('Please fill in each required field.');
+ action(vals)
+ }
+}
+function error(s){$('error').hidden=false;$('error').textContent=s}
+const reason=()=>field('Reason for change (optional)','why','','text','What changed this week?');
+function revise(add=false){
+ const w=add?makeWeek({title:'',short:'',start:shift(state.weeks.at(-1).end,1),end:shift(state.weeks.at(-1).end,7),goal:'',work:0,gpu:0,tasks:[],fallback:'Reduce scope and keep the most informative comparison.'}):current();
+ const when=add?state.weeks.length:state.index;
+ form(add?'Add week':'Revise week '+number(),field('Week title','title',w.title,'text','',true)+field('Goal for review','goal',w.goal,'area','What would make this a useful week?',true)+'<div class="meta">'+field('Start date','start',w.start,'date','',true)+field('End date','end',w.end,'date','',true)+field('Planned work hours','work',w.work,'number','',true)+field('Planned GPU-hours','gpu',w.gpu,'number','',true)+'</div>'+field('If blocked','fallback',w.fallback,'text','',true)+(add?'':reason())+'<div class="tint">Moving the end date shifts later weeks by the same number of days. Milestone dates stay independent. Check them after a change.</div>',v=>{
+ if(v.end<v.start||when&&v.start<=state.weeks[when-1].end)return error('Use a date range after the previous week with the end on or after the start.');
+ const delta=Math.round((Date.parse(v.end)-Date.parse(w.end))/86400000);
+ const later=state.weeks.slice(when+1);
+ if(later.length&&new Date(Date.parse(later.at(-1).end)+delta*86400000).getUTCFullYear()>9998)return error('Please use an earlier date.');
+ const old=summary(w);
+ if(v.title!==w.title)w.short=v.title;
+ Object.assign(w,{title:v.title,start:v.start,end:v.end,goal:v.goal,work:+v.work,gpu:+v.gpu,fallback:v.fallback});
+ if(add){state.weeks.push(w);state.index=when;tab=0}
+ if(delta)later.forEach(x=>{x.start=shift(x.start,delta);x.end=shift(x.end,delta)});
+ record((add?'Added':'Revised')+' week '+number(),(add?'':old+'\n→ ')+summary(w)+(delta&&later.length?'\nLater weeks shifted by '+delta+' days.':'')+(v.why?'\nReason · '+v.why:''));
+ commit('Weekly plan updated')
+ })
+}
+function summary(w){return w.title+' · '+w.start+' to '+w.end+' · '+w.work+' work h · '+w.gpu+' GPU-h\n'+w.goal+'\nIf blocked · '+w.fallback}
+function milestone(i){
+ const m=state.ms[i]||{title:'',due:state.weeks.at(-1).end,goal:'',status:'Planned'};
+ const line=x=>x.due+' · '+x.title+' · '+types[x.kind]+' · '+x.goal;
+ form(i<0?'Add milestone':'Edit milestone',field('Milestone','title',m.title,'text','',true)+'<label>Job type'+jobSelect(m.kind||'impl',null)+'</label>'+field('Target date','due',m.due,'date','',true)+field('Goal','goal',m.goal,'area','',true)+reason(),v=>{
+ const next={title:v.title,due:v.due,goal:v.goal,status:m.status,kind:v.kind};
+ record(i<0?'Added milestone':'Revised milestone',(i<0?'':line(m)+'\n→ ')+line(next)+(v.why?'\nReason · '+v.why:''));
+ if(i<0)state.ms.push(next);else state.ms[i]=next;
+ commit('Milestones updated')
+ })
+}
+function task(i){
+ const w=current(),t=w.tasks[i];
+ const type=t?.kind||(filter==='all'?'impl':filter);
+ form(t?'Edit task':'Add task',field('Task','text',t?.text||'','area','One concrete next step',true)+'<label>Job type'+jobSelect(type,null)+'</label>'+(t?.due?'<small>Changing job type stops the current timer.</small>':''),v=>{
+  if(t){record('W'+number()+' · Revised task',t.text+'\n→ '+v.text);t.text=v.text;changeKind(t,v.kind)}
+  else w.tasks.push(makeJob(v.text,v.kind,v.kind==='gpu'?20:30));
+  if(filter!==v.kind)filter='all';
+  if(v.kind==='read'&&!matchesReading(t||w.tasks.at(-1)))readingView='all';
+  commit('Checklist updated')
+ },'Save task',t?btn('Remove','remove',i,'bare'):'')
+}
+function carry(){
+ const w=current(),next=state.weeks[state.index+1];
+ const remaining=w.tasks.filter(t=>!t.done&&!next.tasks.some(n=>n.text===t.text&&n.kind===t.kind));
+ if(!remaining.length)return toast('All open tasks are already in the next week.');
+ form('Carry forward','<p class="sub">Copy selected tasks into week '+pad(state.index+2)+'. This week stays unchanged for review.</p>'+remaining.map((t,i)=>'<label class="flex"><input type="checkbox" name="t'+i+'" checked><span class="break">'+esc(types[t.kind])+' · '+esc(t.text)+'</span></label>').join(''),v=>{
+ const picked=remaining.filter((t,i)=>v['t'+i]);
+ if(!picked.length)return error('Select a task to copy.');
+ next.tasks.push(...picked.map(t=>({...makeJob(t.text,t.kind,t.minutes),study:t.study,topic:t.topic})));
+ record('W'+number()+' · Copied to week '+pad(state.index+2),picked.map(t=>t.text).join('\n'));
+ commit('Tasks copied to next week')
+ },'Copy tasks')
+}
+
+function download(name,type,data){
+ const link=document.createElement('a');link.download=name;
+ const url=URL.createObjectURL(new Blob([data],{type}));link.href=url;
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ modal.close();toast('Download requested · '+name)
+}
+function copyHTML(){
+ const root=original.cloneNode(true);
+ const snap={...state,id:uid(),updated:now()};
+ root.querySelector('#snapshot').textContent=JSON.stringify(snap).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
+ download('publication-planner-'+today()+'.html','text/html;charset=utf-8','<!doctype html>\n'+root.outerHTML)
+}
+function csv(){
+ const rows=[['Week','Start SGT','End SGT','Title','Goal','Status','If blocked','Planned work h','Planned GPU-h','Work h','Lab GPU-h','Rented GPU-h','Rental USD','Progress','Setbacks','Next decision','Evidence','Completed tasks','Open tasks']];
+ state.weeks.forEach((w,i)=>rows.push([i+1,w.start,w.end,w.title,w.goal,w.status,w.fallback,w.work,w.gpu,...amountKeys.map(k=>w[k]),...logKeys.map(k=>w[k]),...[true,false].map(done=>w.tasks.filter(t=>t.done===done).map(t=>'['+types[t.kind]+(standalone(t)?' · Independent '+t.study+' min':'')+'] '+t.text).join('\n'))]));
+ function cell(s){const v=String(s);return '"'+(/^\s*[=+@-]/.test(v)?"'":'')+v.replaceAll('"','""')+'"'}
+ download('weekly-review-'+today()+'.csv','text/csv;charset=utf-8','\uFEFF'+rows.map(r=>r.map(cell).join(',')).join('\r\n'))
+}
+function dataDialog(){
+ popup('Your data','<div class="form"><p class="sub">This planner works offline. Edits save to this browser when available. Moving the file, changing browsers or clearing storage can hide those edits.</p>'+btn('Save a copy with all updates','html','','primary','down')+'<small>Open the downloaded HTML to continue anywhere. Each copy has its own history. Copies do not sync.</small><hr><div class="actions">'+btn('Back up JSON','backup','','','down')+btn('Restore JSON','restore','','','up')+'</div><div class="actions">'+btn('Export weekly CSV','csv','','','chart')+btn('Print this view','print')+'</div><small>Backups and copies contain your notes in plain text. Review them before sharing. The CSV includes current weekly entries only.</small></div>')
+}
+$('file').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ let incoming;
+ try{incoming=validate(JSON.parse(await f.text()))}
+ catch(err){popup('Cannot restore','<p>Choose a valid JSON backup from this planner. Your current plan is unchanged.</p>');return}
+ form('Restore backup?','<p>This backup contains '+incoming.weeks.length+' weeks and '+incoming.history.length+' history entries. Restoring replaces this browser’s current plan. Save your current copy first if you want to retain it.</p>',()=>{
+ state=upgradeJobs(withSupervisorWeek({...incoming,id:state.id}));page=0;tab=0;filter='all';readingView='independent';openOnly=false;commit('Backup restored')
+ },'Restore backup',btn('Save current copy','html'))
+};
+function switchWeek(i,t=0){readingView='independent';filter='all';openOnly=false;state.index=i;page=0;tab=t;save();render()}
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-act]');if(!el)return;
+ const i=el.dataset.i===''?-1:Number(el.dataset.i);
+ switch(el.dataset.act){
+ case 'page':page=i;render();break;
+ case 'week':switchWeek(i);break;
+ case 'log':switchWeek(i,1);window.scrollTo(0,0);break;
+ case 'today':{const n=state.weeks.findIndex(w=>w.start<=today()&&w.end>=today());if(n===-1)toast('Today falls outside your scheduled weeks.');else switchWeek(n);break}
+ case 'tab':tab=i;render();break;
+ case 'priority':current().manualOrder=current().manualOrder.filter(k=>k!==el.dataset.kind);commit('Priority order restored');break;
+ case 'lane':
+  if(i===2){readingView='independent';render()}
+  document.querySelectorAll('.lane')[i].scrollIntoView({block:'start'});break;
+ case 'ready':{const t=current().tasks[i];t.ready=!t.ready;save();render();break}
+ case 'start':startTimer(i);break;
+ case 'showTimers':$('timers').scrollIntoView({block:'start'});break;
+ case 'readNow':
+  page=0;tab=3;readingView='independent';render();
+  document.querySelectorAll('.lane')[2].scrollIntoView({block:'start'});break;
+ case 'checked':case 'issue':case 'locate':case 'endTimer':timerAction(el.dataset.act,el.dataset.i);break;
+ case 'revise':revise();break;
+ case 'append':revise(true);break;
+ case 'milestone':milestone(i);break;
+ case 'task':task(i);break;
+ case 'remove':record('W'+number()+' · Removed task',current().tasks[i].text);current().tasks.splice(i,1);commit('Task removed and logged in Review');break;
+ case 'carry':carry();break;
+ case 'cancel':modal.close();break;
+ case 'record':{
+ const w=current();
+ if(!notes(w))return toast('Write a note first.');
+ record('W'+number()+' · '+w.title,w.status+' · '+finished(w)+' of '+w.tasks.length+' tasks · '+fmt(w.actual)+' work h · '+fmt(+w.lab + +w.rented)+' GPU-h\n'+notes(w));commit('Dated entry added to Review');break}
+ case 'expand':{const ds=[...$('guide').querySelectorAll('details')],open=ds.some(d=>!d.open);ds.forEach(d=>d.open=open);el.textContent=open?'Collapse all':'Expand all';break}
+ case 'guideprint':$('guide').querySelectorAll('details').forEach(d=>d.open=true);$('guide').querySelector('[data-act="expand"]').textContent='Collapse all';window.print();break;
+ case 'html':copyHTML();break;
+ case 'csv':csv();break;
+ case 'backup':download('planner-backup-'+today()+'.json','application/json',JSON.stringify(state,null,2));break;
+ case 'restore':$('file').click();break;
+ case 'print':modal.close();window.print();break;
+ }
+});
+document.addEventListener('change',e=>{
+ const el=e.target;
+ if(el.id==='pick')switchWeek(+el.value);
+ if(el.id==='readingView'){readingView=el.value;render();$('readingView').focus({preventScroll:true});return}
+ if(el.hasAttribute('data-study')){
+  const t=current().tasks[+el.dataset.study];t.study=Number(el.value);
+  if(tab===3&&!matchesReading(t))readingView='all';
+  commit(standalone(t)?'Available for independent reading':'Kept in follow-ups');return
+ }
+ if(el.id==='jobFilter'){filter=el.value;render();$('jobFilter').focus({preventScroll:true});return}
+ if(el.id==='openOnly'){openOnly=el.checked;render();$('openOnly').focus({preventScroll:true});return}
+ if(el.hasAttribute('data-job')||el.hasAttribute('data-milestone-kind')){
+  const task=el.hasAttribute('data-job');
+  const item=task?current().tasks[+el.dataset.job]:state.ms[+el.dataset.milestoneKind];
+  const active=Boolean(item.due);
+  changeKind(item,el.value);
+  if(task){filter='all';if(item.kind==='read'&&!matchesReading(item))readingView='all'}
+  commit(active?'Type updated. Reminder stopped.':'Job type updated');return
+ }
+ if(el.hasAttribute('data-task')){
+ const i=+el.dataset.task,w=current();w.tasks[i].done=el.checked;
+ if(el.checked){delete w.tasks[i].due;delete w.tasks[i].issue;w.tasks[i].ready=false}
+ if(el.checked&&w.status==='Planned')w.status='In progress';
+ save();render();document.querySelector('[data-task="'+i+'"]')?.focus({preventScroll:true})
+ }
+ if(el.hasAttribute('data-status')){
+ const isWeek=el.dataset.status==='',x=isWeek?current():state.ms[+el.dataset.status];
+ record((isWeek?'W'+number()+' · ':'Milestone · ')+x.title,x.status+' → '+el.value);
+ x.status=el.value;commit('Status updated')
+ }
+ if(el.hasAttribute('data-auto')&&!el.validity.valid){el.value=current()[el.name];toast('Enter a valid nonnegative number. Previous value kept.')}
+});
+document.addEventListener('input',e=>{
+ const el=e.target;if(!el.hasAttribute('data-auto')||!el.validity.valid)return;
+ current()[el.name]=el.type==='number'&&el.value!==''?el.valueAsNumber:el.value;save();metrics();
+ if($('subtotal'))$('subtotal').innerHTML=subtotals(current())
+});
+$('data').innerHTML=icon('data')+'Data';$('copy').innerHTML=icon('down')+'Save a copy';
+$('data').onclick=dataDialog;$('copy').onclick=copyHTML;$('close').innerHTML=icon('close');
+window.addEventListener('storage',e=>{if(e.key===key||e.key===null){paused=true;saveOK=false;saved();banner('This planner changed in another tab or storage was cleared. Autosave paused to protect both versions. Save a copy of this tab or reload to see the other changes.')}});
+render();
+setInterval(tick,15000);
+document.addEventListener('visibilitychange',tick);
+window.addEventListener('focus',tick);
+</script>
+</body></html>

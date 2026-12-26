@@ -76,6 +76,8 @@ The cloned GRACE repository has its main Qwen training code under `reproduction/
 
 ## Working conventions
 
+- **New GRACE video studies, 24 December 2026 onward.** Resolve the [shared video defaults](reproduction/GRACE/evaluation/protocols/video_defaults.json) via [video_pipeline.resolve()](reproduction/GRACE/evaluation/protocols/video_pipeline.py) once per new run. The selected configuration is B+C2+D. Pin the resolved receipt, reset lookahead at suite boundaries and document explicit overrides. Preserve historical controls and scored protocols. For a new retention or backend, carry these settings into its versioned adapter and validate before scoring. See the [packed W8 handoff](reproduction/GRACE/experiments/packed_w8_speed/README.md).
+
 - Treat `plans/` as the authoritative project documentation; resolve any apparent conflict in favor of the most recent explicit status/meeting decision.
 - Keep the division of records clean: plans/checklists in `plans/`, paper notes in `literature_review/`, decisions in `meetings/`, and empirical run records in `experiments/log.md`.
 - Use dated filenames for new meeting notes and stable, descriptive filenames for literature notes.

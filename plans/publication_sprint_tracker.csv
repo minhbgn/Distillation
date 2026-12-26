@@ -1,0 +1,12 @@
+Week,Start SGT,End SGT,Planned work h,Maximum work h,Planned A100 GPU-h,Maximum A100 GPU-h,Review deliverable,Decision if blocked,Actual work h,Actual lab GPU-h,Actual rented GPU-h,Rental USD,Result or evidence path,Next decision
+1,2026-12-21,2026-12-27,52,56,36,40,Finish video optimization + benchmark a speed rule + retest nominal 5% video,Preserve the scoring hold until cleared. Prioritize adaptive SparseVLM and label partial results.,,,,,,
+2,2026-12-28,2027-01-03,52,56,20,20,Training parity and one verified update,Stop scaling until labels and export pass,,,,,,
+3,2027-01-04,2027-01-10,52,56,28,28,Ten-update cost and first paired development scores,Diagnose any wrong selection or packed output,,,,,,
+4,2027-01-11,2027-01-17,47,50,32,32,Four packed cells and repeat timing,Protect first seed and defer second,,,,,,
+5,2027-01-18,2027-01-24,47,50,28,34,Jan 21 preliminary report and February protocol,Report uncertainty and choose one correction,,,,,,
+6,2027-01-25,2027-01-31,47,50,32,38,Token swap and seed replication,Check overlap before further swaps,,,,,,
+7,2027-02-01,2027-02-07,47,50,32,38,Three seed pairs and locked confirmation plan,Drop optional extension before dropping controls,,,,,,
+8,2027-02-08,2027-02-14,47,50,32,38,Held-out comparison and runnable demo,Mark known data exploratory if no clean holdout,,,,,,
+9,2027-02-15,2027-02-21,47,50,32,40,Transfer check and results freeze,Use approved image domain if video remains blocked,,,,,,
+10,2027-02-22,2027-02-28,47,50,24,32,Full paper draft and recorded fallback,Prioritize validity fixes and finish recording,,,,,,
+11,2027-03-01,2027-03-07,47,50,8,8,Complete demo and supervisor package,Show labeled recording and audited comparison,,,,,,
