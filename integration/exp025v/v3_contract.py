@@ -17,6 +17,12 @@ from reproduction.LLMC.experiments.exp025v import contracts as lc
 
 BUNDLE = GRACE/'reports/native_ptq/exp025_a8_20261226T031916Z_20261226T035404_737917Z'
 ORIGINAL = 'b6131db4cb303c4074f9178d7a0206d5d831b22cf5be6aabf92ee67468583fa0'
+# GRACE 86aa7a2 changed only publication of native PTQ attempts since A8.
+# The archived receipt still verifies against its original hashes in reference().
+PUBLICATION_SOURCES = {
+    'experiments/native_ptq/run.py': '5653db562057e261cf48ccf8f00a38e9d0a17e79048e46a9cb01777a66bc5d32',
+    'experiments/native_ptq/evidence.py': '8db37008da4962063550c24b05026f20771369b5aba44cba43c8db4b3267d0ff',
+}
 SUITES = dict(tempcompass=600, videomme=100, videommmu_perception=50,
               videommmu_comprehension=50, videommmu_adaptation=50)
 ARMS = {'abc': ['bf16','fast','rtn_triton','rtn_cutlass'],
@@ -38,6 +44,14 @@ def sources():
     files = sorted(HERE.glob('v3*.py')) + [HERE/'operator_comparison.py']
     return dict(parent={f.name: sha(f) for f in files}, grace=digest(study.sources()),
                 llmc=digest(lc.sources()))
+
+
+def check_live_plan():
+    """Check the same live protocol during offline planning and worker admission."""
+    from experiments.native_ptq.run import reviewed_plan
+    archived = reference()[0]['plan']
+    expected = dict(archived, sources=archived['sources'] | PUBLICATION_SOURCES)
+    require(reviewed_plan() == expected, 'Live EXP-025 protocol or source drift')
 
 
 def v0_receipt(folder):

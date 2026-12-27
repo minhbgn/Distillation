@@ -14,7 +14,7 @@ import sys
 import tempfile
 import time
 
-from .v3_contract import (GRACE, HERE, ROOT, LLMC, contract, digest, lc, p, require, sha,
+from .v3_contract import (GRACE, HERE, ROOT, LLMC, check_live_plan, contract, digest, lc, p, require, sha,
                           t, v0_receipt, winner)
 from . import v3_calibration, v3_evidence
 from evaluation.runners import run_video_trial as runner
@@ -24,6 +24,7 @@ from experiments.video_inference_optimization import parallel_workers as guards
 
 def proposal(args):
     v0 = v0_receipt(args.v0)
+    check_live_plan()
     binary = sha(args.binary)
     if args.phase=='abc':
         require(not any((args.abc,args.calibration,args.review,args.export_python)), 'Timing only')
@@ -118,24 +119,33 @@ def export(root,state):
     state['files'] = {f.name:sha(f) for f in paths}
     state['approved'] = (root/'continue.json').exists() and lc.read(root/'continue.json')['approved']
     state['device'] = lc.read(root/'device.json') if (root/'device.json').exists() else None
-    if not state['failure']:
-        try:
-            state['decision'] = v3_evidence.replay(state['spec'],[lc.read(f) for f in paths],
-                                                   state['device']['limit'],state['approved'])
-        except Exception:
-            state['failure'] = 'validation'
+    if state['failure'] is not None:
+        lc.write(root/'result.json',state)
+        return
     folder = HERE/'reports'/root.name
-    folder.mkdir(parents=True,exist_ok=False)
-    for path in paths:
-        shutil.copyfile(path,folder/path.name)
-    lc.write(folder/'manifest.json',state)
-    with (folder/'summary.md').open('x') as stream:
-        stream.write(v3_evidence.render(state))
+    try:
+        state['decision'] = v3_evidence.replay(state['spec'],[lc.read(f) for f in paths],
+                                               state['device']['limit'],state['approved'])
+        with tempfile.TemporaryDirectory(dir=root) as tmp:
+            stage = Path(tmp)/root.name
+            stage.mkdir()
+            for path in paths:
+                shutil.copyfile(path,stage/path.name)
+            lc.write(stage/'manifest.json',state)
+            with (stage/'summary.md').open('x') as stream:
+                stream.write(v3_evidence.render(state))
+            v3_evidence.verify(stage)
+            lc.write(root/'result.json',state)
+            folder.parent.mkdir(parents=True,exist_ok=True)
+            require(not folder.exists() and not folder.is_symlink(),'Report already exists')
+            stage.rename(folder)
+    except Exception:
+        if not (root/'result.json').exists():
+            state.update(failure='validation',decision=None)
+            lc.write(root/'result.json',state)
+        raise
     print('Bundle',folder,flush=True)
-    v3_evidence.verify(folder)
     print(v3_evidence.render(state),flush=True)
-    if state['failure']=='validation':
-        v3_evidence.replay(state['spec'],[lc.read(f) for f in paths],state['device']['limit'],state['approved'])
 
 
 def run(args,spec):
@@ -193,11 +203,13 @@ def main():
         from evaluation.runners.run_lmms_matrix import environment
         from .v3_contract import reference
         from .v3_backend import load_ops
+        from . import v3_worker  # Exercise the worker imports before GPU admission.
         from transformers import Qwen3VLForConditionalGeneration
         from transformers.cache_utils import DynamicLayer
         import torch,triton
         prior = reference()[0]['device']
-        require(environment()['packages']==prior['packages'] and torch.version.cuda==prior['environment']['cuda']
+        require(sys.version==prior['environment']['python'] and environment()['packages']==prior['packages']
+                and torch.version.cuda==prior['environment']['cuda']
                 and triton.__version__==prior['environment']['triton'], 'Restore the EXP-025 runtime')
         print(json.dumps(load_ops(args.binary,args.sha256),indent=2))
         print('Imports and CUDA registrations only. No dispatch.')

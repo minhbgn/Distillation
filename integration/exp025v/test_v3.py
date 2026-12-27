@@ -84,6 +84,41 @@ class V3(TestCase):
             self.assertEqual(r['saved'],actual['gib_saved'])
             self.assertEqual(table['rtn_cutlass']['vs_triton'],1)
 
+    def test_live_plan_and_returned_v0(self):
+        from experiments.native_ptq import run
+        group = c.LLMC/'reports/exp025v/group_v0_20261227T145119_751817Z'
+        args = SimpleNamespace(phase='abc',v0=group,binary=group/'complete.json',minutes=90,
+                               abc=None,calibration=None,review=None,export_python=None)
+        with mock.patch('builtins.print'):
+            spec = v3.proposal(args)  # Hash a fixture as the binary. Never load it.
+        self.assertEqual(spec['v0'],'adb732df8f49154a2a8a9814ce38a6da842cee657c92a04e44d5b29c3d7825ff')
+        self.assertEqual(spec['sources'],c.sources())
+        archived = self.state['plan']
+        self.assertTrue(all(archived['sources'][k]!=v for k,v in c.PUBLICATION_SOURCES.items()))
+        live = dict(archived,sources=archived['sources'] | c.PUBLICATION_SOURCES)
+        for key in (*c.PUBLICATION_SOURCES, 'experiments/native_ptq/kernels.py'):
+            changed = dict(live,sources=dict(live['sources'],**{key:H}))
+            with mock.patch.object(run,'reviewed_plan',return_value=changed), self.assertRaises(ValueError):
+                c.check_live_plan()
+        with mock.patch.object(run,'reviewed_plan',return_value=dict(live,threshold=1.0)), self.assertRaises(ValueError):
+            c.check_live_plan()
+
+    def test_vllm_operator_schemas(self):
+        import torch
+        from .v3_backend import check_schema
+        parse = torch._C.parse_schema
+        mm = ('_C::cutlass_scaled_mm(Tensor! out, Tensor a, Tensor b, Tensor a_scales, '
+              'Tensor b_scales, Tensor? bias) -> ()')
+        quant = '_C::dynamic_scaled_int8_quant(Tensor! result, Tensor input, Tensor! scale, Tensor!? azp) -> ()'
+        for definition in (mm,quant):
+            schema = parse(definition)
+            name = schema.name.split('::')[1]
+            check_schema(name,schema)
+            for bad in (definition.replace(') ->',', Tensor extra) ->'),
+                        definition.replace('?', ''),definition.replace('-> ()','-> Tensor')):
+                with self.assertRaises(ValueError):
+                    check_schema(name,parse(bad))
+
     def test_negative_controls(self):
         for kind,key,value in [('rtn','pack',H),('gate','logits',[1,0]),('gate','layers',1),
                                ('round','inputs',[]),('round','number',2)]:
@@ -120,7 +155,11 @@ class V3(TestCase):
     def test_screen_stop(self):
         records = deepcopy(self.records)
         records[1]['data']['rows'][1]['ms']['cutlass'] = [5.]*7
-        self.assertEqual(ev.replay(self.spec,records[:2],self.limit)['outcome'],'screen_stop')
+        d = ev.replay(self.spec,records[:2],self.limit)
+        self.assertEqual(d['outcome'],'screen_stop')
+        summary = ev.render(dict(spec=self.spec,exit=self.state['exit'],failure=None,decision=d))
+        self.assertIn('No video throughput measured',summary)
+        self.assertNotIn('Ten timing requests',summary)
         with self.assertRaises(ValueError):
             ev.replay(self.spec,records,self.limit)
 
@@ -192,6 +231,22 @@ class V3(TestCase):
             with self.assertRaises(ValueError):
                 cal.validate(dict(data,**{field:v}))
 
+    def test_incomplete_attempts_stay_private(self):
+        for failure in ('worker','supervisor','timeout','interrupted',None):
+            with self.subTest(failure=failure), TemporaryDirectory() as d, mock.patch.object(v3,'HERE',Path(d)):
+                root = Path(d)/'outputs'/'test'
+                root.mkdir(parents=True)
+                state = dict(spec=self.spec,exit=self.state['exit'],reviewed=c.digest(self.spec),
+                             checkouts=self.state['run']['checkouts'],failure=failure,decision=None)
+                if failure:
+                    v3.export(root,state)
+                else:
+                    c.lc.write(root/'device.json',self.state['device'])
+                    with self.assertRaises(ValueError):
+                        v3.export(root,state)
+                self.assertFalse((Path(d)/'reports').exists())
+                self.assertEqual(c.lc.read(root/'result.json')['failure'],failure or 'validation')
+
     def test_export_and_tamper(self):
         with TemporaryDirectory() as d,mock.patch.object(v3,'HERE',Path(d)):
             root = Path(d)/'outputs'/'test'
@@ -201,9 +256,19 @@ class V3(TestCase):
             for i,r in enumerate(self.records):
                 c.lc.write(root/f'stage-{i:03}.json',r)
             with mock.patch('builtins.print'):
+                with mock.patch.object(ev,'verify',side_effect=ValueError('bad report')):
+                    with self.assertRaisesRegex(ValueError,'bad report'):
+                        v3.export(root,dict(spec=self.spec,exit=self.state['exit'],reviewed=c.digest(self.spec),
+                                           checkouts=self.state['run']['checkouts'],failure=None))
+                self.assertFalse((Path(d)/'reports').exists())
+                root = root.parent/'complete'
+                root.mkdir()
+                for f in (root.parent/'test').glob('*.json'):
+                    if f.name != 'result.json':
+                        c.lc.write(root/f.name, c.lc.read(f))
                 v3.export(root,dict(spec=self.spec,exit=self.state['exit'],reviewed=c.digest(self.spec),
                                     checkouts=self.state['run']['checkouts'],failure=None))
-            folder = Path(d)/'reports/test'
+            folder = Path(d)/'reports/complete'
             (folder/'stage-000.json').write_text('{}')
             with self.assertRaises(ValueError):
                 ev.verify(folder)

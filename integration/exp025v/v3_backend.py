@@ -19,17 +19,33 @@ def native_encode(x):
     return a, r[:,0]
 
 
+# Positional schemas in vLLM v0.6.6 csrc/torch_bindings.cpp. The optional
+# final tensors are bias (scaled MM) and asymmetric zero point (conversion).
+OP_ARGS = {
+    'cutlass_scaled_mm': ('out','a','b','a_scales','b_scales','bias'),
+    'dynamic_scaled_int8_quant': ('result','input','scale','azp'),
+}
+
+
+def check_schema(name, schema):
+    names = OP_ARGS[name]
+    args = schema.arguments
+    require(tuple(a.name for a in args)==names and not schema.returns
+            and all(not a.kwarg_only and str(a.type)=='Tensor' for a in args[:-1])
+            and not args[-1].kwarg_only and str(args[-1].type)=='Optional[Tensor]',
+            f'Incompatible CUDA operator schema: {schema}')
+
+
 def load_ops(binary, expected):
     require(sha(binary) == expected, 'Extension drift')
-    names = {'cutlass_scaled_mm':7,'dynamic_scaled_int8_quant':4}
-    require(all(not hasattr(torch.ops._C,n) for n in names),'Preloaded vLLM operators')
+    require(all(not hasattr(torch.ops._C,n) for n in OP_ARGS),'Preloaded vLLM operators')
     torch.ops.load_library(str(binary))
     schemas = {}
-    for name,arity in names.items():
+    for name in OP_ARGS:
         require(torch._C._dispatch_has_kernel_for_dispatch_key('_C::'+name, 'CUDA'),
                 'Missing native CUDA op')
         schema = getattr(torch.ops._C,name).default._schema
-        require(len(schema.arguments)==arity and not schema.returns,'Incompatible CUDA operator schema')
+        check_schema(name,schema)
         schemas[name] = str(schema)
     return schemas
 

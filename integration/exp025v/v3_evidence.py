@@ -126,7 +126,9 @@ def render(state):
                 x = v[k]
                 lines.append(f"- {k} · {x['loss_pp']:.2f} pp [{x['ci95'][0]:.2f}, {x['ci95'][1]:.2f}]"
                              f" · {x['lost']} lost, {x['gained']} gained")
-    return '\n'.join(lines+['','Ten timing requests per order. No training decision or held-out confirmation.',''])
+    coverage = ('Ten timing requests per arm per order.' if d.get('rounds')
+                else 'Projection screen only. No video throughput measured.')
+    return '\n'.join(lines+['',coverage+' No training decision or held-out confirmation.',''])
 
 
 def verify(folder):

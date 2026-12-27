@@ -1,5 +1,5 @@
 """Single supervised worker. Keep GRACE model loading, guards and windows unchanged."""
-from .v3_contract import (reference, require, study, t, p, runtime, sources, digest, sha,
+from .v3_contract import (check_live_plan, reference, require, study, t, p, runtime, sources, digest, sha,
                           dispatch_counts, winner)
 from . import v3_backend as backend
 from .v3_evidence import check_screen
@@ -153,13 +153,13 @@ def execute(root,args,spec,uuid):
     from evaluation.tests.check_fastv_w8 import environment
     from evaluation.protocols.w8_parity_diagnostics import precision_settings
     from evaluation.protocols.video_fastv_contract import require_environment
-    from experiments.native_ptq.run import reviewed_plan
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)
     torch.set_grad_enabled(False)
     torch.manual_seed(42)
     state,_ = reference()
-    require(reviewed_plan()==state['plan'] and sources()==spec['sources'],'Protocol or source drift')
+    check_live_plan()
+    require(sources()==spec['sources'],'V3 source drift')
     env = environment()
     require_environment(env,state['device']['environment'])
     require(torch.cuda.device_count()==1 and precision_settings()==p.read(p.SMOKE/'gate.json')['precision_settings'],

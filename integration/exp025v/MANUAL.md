@@ -1,6 +1,6 @@
 # EXP-025V3 · Matched Qwen3-VL video comparison
 
-**26 December 2026 · Local implementation.** [EXP-025 evidence and design](../../plans/exp025v3_20261226.md) · [V0–V2 setup](../../reproduction/LLMC/experiments/exp025v/MANUAL.md) · [Decision protocol](../../plans/exp025_comparison_20261225.md)
+**27 December 2026 · Local launch review.** [Returned V0 evidence](review_v0_20261227.md) · [EXP-025 evidence and design](../../plans/exp025v3_20261226.md) · [V0–V2 setup](../../reproduction/LLMC/experiments/exp025v/MANUAL.md) · [Decision protocol](../../plans/exp025_comparison_20261225.md)
 
 Run from the **Distillation root**. Use one foreground command per reviewed GPU phase. The first phase ends with a bundle for local analysis. The second phase depends on that analysis, separate data approval and a fresh budget. Neither phase starts training. The commands below are for the operator after approval and synchronization. Preserve the original checkouts, environments and evidence.
 
@@ -11,11 +11,13 @@ Run from the **Distillation root**. Use one foreground command per reviewed GPU 
 
 ## 1. Prepare a common runtime
 
-Use an isolated copy of the validated EXP-025 GRACE environment on the asset machine. Retain the original gate reports, data, released SFT and W8A16 model paths in the [GRACE packet](../../reproduction/GRACE/evaluation/docs/README_exp025_native_ptq.md). V0 must have a complete, verified group and both sibling worker bundles. V1 and V2 are independent. The V0 Torch 2.6 / CUDA 12.4 wheel is unsuitable as a presumed match for Torch 2.5.1+cu121. V3 loads only the reviewed vLLM extension with Torch and uses the same HF graph for every arm.
+Use an isolated copy of the validated EXP-025 GRACE environment on the asset machine. Retain the original gate reports, data, released SFT and W8A16 model paths in the [GRACE packet](../../reproduction/GRACE/evaluation/docs/README_exp025_native_ptq.md). Use the complete, verified V0 report directory with its nested `workers/` directory. Older groups use sibling worker bundles. V1 and V2 are independent. The V0 Torch 2.6 / CUDA 12.4 wheel is unsuitable as a presumed match for Torch 2.5.1+cu121. V3 loads only the reviewed vLLM extension with Torch and uses the same HF graph for every arm.
 
-A possible **unverified** operator source is [vLLM 0.6.6](https://docs.vllm.ai/en/v0.6.6/getting_started/installation.html), whose [requirements](https://github.com/vllm-project/vllm/blob/v0.6.6/requirements-cuda.txt) specify Torch 2.5.1. Its binary, operator schemas, SM80 coverage, numerical behavior and compatibility still require validation. Record the provider, release or source commit, build flags and wheel/extension hashes in the private setup ledger. Review any acquisition or build separately. If no compatible extension is available, stop and review that dependency before proceeding. Do not relax the GRACE gate or install V0 into GRACE.
+The [vLLM 0.6.6 installation guide](https://docs.vllm.ai/en/v0.6.6/getting_started/installation.html) describes CUDA 12.1 binaries. Its [requirements](https://github.com/vllm-project/vllm/blob/v0.6.6/requirements-cuda.txt) pin Torch 2.5.1. The [operator registrations](https://github.com/vllm-project/vllm/blob/v0.6.6/csrc/torch_bindings.cpp) take six arguments for scaled MM and four for dynamic INT8 conversion. The [SM80 implementation](https://github.com/vllm-project/vllm/blob/v0.6.6/csrc/quantization/cutlass_w8a8/scaled_mm_c2x.cu) includes BF16 output. These source checks leave the actual wheel, loader, hardware dispatch and numerical behavior unverified. Record the provider, release or source commit, build flags if known and wheel/extension hashes in the private setup ledger. Review acquisition or build separately. Stop on incompatibility and preserve the GRACE gate.
 
-For an already approved local vLLM wheel, the following optional extraction writes only its main extension to a fresh private directory. Check the wheel and binary identities against the approved source before loading any native code.
+### 1a. Check the synchronized checkout and isolated interpreter
+
+Use one Bash shell. Stop on any error. After reviewed commits and the approved parent push, run the normal `bash scripts/sync_pull.sh` preview and approved `--apply` from the asset-machine root while no job depends on the checkout. Expect GRACE `86aa7a2` and LLMC `61c9cca` for this review, both at the parent pins. Confirm the reviewed parent commit. The 27 December change is required for the live GRACE publication hashes and the six-argument operator. Discard any older plan digest.
 
 ```bash
 cd /raid/bgnminh/Distillation
@@ -23,33 +25,71 @@ umask 077
 export PYTHONNOUSERSITE=1
 unset PYTHONPATH PYTHONHOME
 export V3=integration.exp025v.v3
-export PY=/absolute/path/to/isolated-grace/bin/python
-export V0=/absolute/path/to/LLMC/reports/exp025v/group_v0_TIMESTAMP
+export V0="$PWD/reproduction/LLMC/reports/exp025v/group_v0_20261227T145119_751817Z"
+git status --short --branch
 command -v cuobjdump && command -v cu++filt
 git submodule status
 git ls-tree HEAD reproduction/GRACE reproduction/LLMC
-"$PY" -B -m unittest integration.exp025v.test_v3
+sha256sum "$V0/complete.json"
+```
+
+Use the exact Python 3.11.18 build and packages from the successful A8 run. If an isolated GRACE copy already exists, skip cloning. Otherwise, only after environment approval, use this optional offline clone for an existing Conda installation. Keep the new prefix outside Git and verify private disk availability first.
+
+```bash
+read -rp 'Original EXP-025 Conda prefix > ' GRACE_ENV
+CLONE_ROOT=$(mktemp -d /raid/bgnminh/v3-env-XXXXXXXX) &&
+  conda create --offline --prefix "$CLONE_ROOT/grace" --clone "${GRACE_ENV:?}" &&
+  echo "$CLONE_ROOT/grace/bin/python"
 ```
 
 ```bash
-# Optional. Set WHEEL to the reviewed private wheel path.
-sha256sum "${WHEEL:?approved local wheel}"
+read -rp 'Absolute path to isolated GRACE bin/python > ' PY
+export PY
+CUDA_VISIBLE_DEVICES='' "$PY" -B -m unittest integration.exp025v.test_v3
+```
+
+Expect 21 CPU tests and V0 completion SHA-256 `adb732df8f49154a2a8a9814ce38a6da842cee657c92a04e44d5b29c3d7825ff`. Keep EXP-025 model path overrides and offline assets available for the worker. V1/V2 assets and the separate LLMC export environment are unnecessary for A–C.
+
+### 1b. Prepare the extension
+
+If you already have a trusted, reviewed extension, skip to 1c. Otherwise use the [PyPI vLLM 0.6.6 x86-64 wheel](https://pypi.org/project/vllm/0.6.6/#files) after approval. For a previously acquired copy, export `WHEEL` as its absolute path and skip the download block. The optional download uses the approved configured index, checks the published SHA-256 and installs nothing.
+
+```bash
+WHEEL_DIR=$(mktemp -d /raid/bgnminh/v3-wheel-XXXXXXXX) &&
+  printf '%s\n' 'vllm==0.6.6 --hash=sha256:67391737826703bb50f8a3e610b8518e063ee8062026be2b030b7812f5d0765d' > "$WHEEL_DIR/wheel.txt" &&
+  "$PY" -B -m pip download --no-cache-dir --no-deps --only-binary=:all: --require-hashes \
+    -r "$WHEEL_DIR/wheel.txt" -d "$WHEEL_DIR" &&
+  export WHEEL="$WHEEL_DIR/vllm-0.6.6-cp38-abi3-manylinux1_x86_64.whl"
+```
+
+This extraction verifies the archive again and writes only the main extension to fresh private storage. Set `EXT_SHA` from the hash you review after extraction. Keep the wheel and extension on the asset machine.
+
+```bash
+export WHEEL="${WHEEL:?approved wheel path}"
 export V3_PRIVATE="$(mktemp -d /raid/bgnminh/v3-private-XXXXXXXX)"
-export EXT="$V3_PRIVATE/vllm_C.so"
+export EXT="${V3_PRIVATE:?}/vllm_C.so"
 "$PY" -B - <<'PY'
-import os, shutil, zipfile
-with zipfile.ZipFile(os.environ['WHEEL']) as z:
-    name, = [n for n in z.namelist() if n.startswith('vllm/_C.') and n.endswith('.so')]
-    with z.open(name) as src, open(os.environ['EXT'],'xb') as dst:
-        shutil.copyfileobj(src,dst)
+import hashlib, os, shutil, zipfile
+with open(os.environ['WHEEL'],'rb') as wheel:
+    if hashlib.file_digest(wheel,'sha256').hexdigest() != '67391737826703bb50f8a3e610b8518e063ee8062026be2b030b7812f5d0765d':
+        raise SystemExit('Unexpected wheel hash')
+    wheel.seek(0)
+    with zipfile.ZipFile(wheel) as z:
+        name, = [n for n in z.namelist() if n.startswith('vllm/_C.') and n.endswith('.so')]
+        with z.open(name) as src, open(os.environ['EXT'],'xb') as dst:
+            shutil.copyfileobj(src,dst)
+print(os.environ['EXT'])
 PY
-sha256sum "$EXT"
+sha256sum "$WHEEL" "$EXT"
 ```
 
-If the extension already exists, set `EXT` directly. Set `EXT_SHA` to its reviewed SHA-256. The import check hides GPUs. It loads the shared library, so use only trusted binaries. It also checks the pinned packages, Qwen and cache imports, and both CUDA registrations. A successful inspection gives no kernel performance evidence.
+### 1c. Verify the binary without GPU execution
+
+For a pre-existing extension, set `EXT` to its absolute path. The import check loads native code. Use only a trusted binary. Expect the two operator signatures and `No dispatch.` It checks the pinned Python and packages, worker imports and both CUDA registrations. A successful inspection gives no kernel performance evidence.
 
 ```bash
-"$PY" -B -m "$V3" inspect "${EXT:?reviewed operator library}" --sha256 "${EXT_SHA:?reviewed digest}"
+read -rp 'Reviewed extension SHA-256 > ' EXT_SHA
+CUDA_VISIBLE_DEVICES='' "$PY" -B -m "$V3" inspect "${EXT:?reviewed operator library}" --sha256 "${EXT_SHA:?reviewed digest}"
 ```
 
 ## 2. First run · V3-A through V3-C
@@ -57,13 +97,15 @@ If the extension already exists, set `EXT` directly. Set `EXT_SHA` to its review
 Set `GPU_INDEX` to the approved idle physical A100-SXM4-40GB. Six CPU cores and over 52 GiB available host/cgroup memory are required. The supervisor retains the 48 GiB worker host cap, 36 GiB or 90% allocation cap, whole-device headroom check, ownership locks and timeout. The proposed 90-minute maximum includes setup and validation. Eight measured arm windows extrapolate to about 46 minutes including the original overhead. Review the actual budget before use.
 
 ```bash
-FIRST=(abc --v0 "$V0" --binary "$EXT" --minutes 90)
-"$PY" -B -m "$V3" plan "${FIRST[@]}"
+FIRST=(abc --v0 "${V0:?}" --binary "${EXT:?}" --minutes 90)
+CUDA_VISIBLE_DEVICES='' "$PY" -B -m "$V3" plan "${FIRST[@]}"
 ```
 
-Check the V0 source and extension receipts, A8 pack beginning `15e0bd68`, B+C2+D, seed 42, four arms and disabled scoring. Compare the printed binary digest with `EXT_SHA`. Copy the reviewed plan digest into `ABC_DIGEST`. Launch once after approval.
+Check the V0 receipt above, A8 pack beginning `15e0bd68`, B+C2+D, seed 42, four arms, no calibration and disabled scoring. Compare the printed binary digest with `EXT_SHA`. Review the last `Plan digest` line separately. Either changed binary or source requires fresh inspection and planning. Launch once after approval.
 
 ```bash
+read -rp 'Approved idle physical A100 index > ' GPU_INDEX
+read -rp 'Reviewed ABC plan digest > ' ABC_DIGEST
 "$PY" -B -u -m "$V3" run "${FIRST[@]}" --gpu "${GPU_INDEX:?}" --digest "${ABC_DIGEST:?}"
 ```
 
@@ -121,9 +163,10 @@ Report pooled, macro and suite accuracy, paired gains/losses, output lengths and
 
 ## 4. Verify and hand off either phase
 
-Ctrl+C stops the foreground run. Preserve partial attempts. There is no automatic retry or overwrite. Private inputs, activations, calibration statistics, model blocks, predictions, logs and caches stay under private storage or ignored `integration/exp025v/outputs/`. Each launch writes a fresh `integration/exp025v/reports/v3_PHASE_TIMESTAMP/` bundle. A failed attempt can have only a partial bundle. An abrupt kill may leave only the private directory.
+Ctrl+C stops the foreground run. Preserve partial attempts. There is no automatic retry or overwrite. Private inputs, activations, calibration statistics, model blocks, predictions, logs and caches stay under private storage or ignored `integration/exp025v/outputs/`. Each phase publishes one `integration/exp025v/reports/v3_PHASE_TIMESTAMP/` bundle only after successful replay and verification in ignored storage. Keep outputs and reports on the same filesystem for atomic publication. Valid negative decisions and a reviewed pilot stop are final results for their scope. Failures, interruptions and validation errors stay private. A hard kill can leave only partial private files.
 
 ```bash
+read -rp 'Printed Bundle directory > ' BUNDLE
 "$PY" -B -m "$V3" verify "${BUNDLE:?printed bundle path}"
 ```
 
