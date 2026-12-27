@@ -704,3 +704,9 @@ Implemented the [GRACE Triton pilot](../reproduction/GRACE/evaluation/docs/READM
 ### TASK-052 · 26 December addendum · Review EXP-025-A8 and plan the Qwen comparison
 
 Verified [nine returned stages](../reproduction/GRACE/reports/native_ptq/exp025_a8_20261226T031916Z_20261226T035404_737917Z/summary.md). A8 saved 1.31 GiB on the longest request and remained slower than BF16 in both orders. The [V3 discussion draft](exp025v3_20261226.md) isolates the backend change before calibration and scoring. EXP-026 remains conditional.
+
+<a id="task-053"></a>
+
+### TASK-053 · 26 December addendum · Implement EXP-025V3 in two phases
+
+The [parent workflow](../integration/exp025v/MANUAL.md) compares identical RTN exports on Triton and CUTLASS before a separate calibrated comparison and conditional scoring. All 101 local CPU tests passed across the three repositories. Extension compatibility, V0 and Qwen GPU results remain open.
