@@ -42,6 +42,19 @@ Measure K, Q, gate and down individually for the four K×N shapes, then the actu
 2. Compare the summed scaled kernel durations with the BF16 kernel sum. If the kernel advantage largely disappears in normal calls, inspect gaps before launches, copies and the paired wrapper/output changes. A host delay can overlap previous device work. Never add host and GPU intervals together or subtract a profiled time from an event median.
 3. If the kernels themselves barely improve, identify which shapes contribute most using the seven individual trace entries. A single trace is descriptive. Without counters the data cannot separate bandwidth, tiling, occupancy or epilogue costs. Preserve the result and stop. Any width test belongs to the separate V4 decision.
 
+## Recover the 28 December trace failure on CPU
+
+The attempt at `ff80d1b` reached trace parsing after saving the CUDA timings and exporting the private trace. The old parser assumed a single complete event per label. The revised parser selects the CPU `user_annotation` range that encloses the launches and synchronization. It rejects ambiguous or missing CPU regions and reports unexpected kernel counts.
+
+After approved synchronization, use the existing V3 Python from the parent root on the asset machine. Keep the original folder unchanged. No extension path, GPU or new experiment is needed.
+
+```bash
+ATTEMPT=integration/exp025v/outputs/projection_20261228T041440_285009Z
+CUDA_VISIBLE_DEVICES='' "${PY:?Set PY to the V3 Python}" -B -m integration.exp025v.projection recover "$ATTEMPT"
+```
+
+This reads the original plan (digest `f616310233d7504fe8607acf7b24427369307e031cedaf0905c173838a297b5b`), device and exit records, timing samples and private trace. It prints partial timing tables first, then trace statistics if validation succeeds. Hashes identify files at recovery time. The failed worker never saved final allocation, source or completion checks. Keep the failure recorded even when the tables are readable. Share only the reviewed numeric output and any parser error. Do not transfer the raw trace, edit the old plan or rerun the GPU job to collect these numbers.
+
 ## Operator handoff after review
 
 No GPU, asset access, synchronization or package change is authorized here. After separate approval for synchronization, use the [normal handoff](MANUAL.md#1a-check-the-synchronized-checkout-and-isolated-interpreter) with no dependent jobs. Check clean branches, reviewed parent and exact pins. Use the same isolated Python and trusted extension as A–C. Review access for the original GRACE preflight including video fixtures, both model inventories and gates. Only the released BF16 model is loaded for projection measurement. No calibration, scoring, benchmark repeat or training.
@@ -64,7 +77,7 @@ CUDA_VISIBLE_DEVICES='' "$PY" -B -m integration.exp025v.v3 inspect "$EXT" --sha2
 CUDA_VISIBLE_DEVICES='' "$PY" -B -m "$Q1" plan --binary "$EXT"
 ```
 
-Stop on any failure, skip or identity drift. Review the printed plan including 512 rows, both orders, A–C binary and pack, GRACE `86aa7a2`, LLMC `61c9cca` and digest `f616310233d7504fe8607acf7b24427369307e031cedaf0905c173838a297b5b`. One separately approved foreground attempt only, **10 minutes maximum supervised time** including worker setup, one idle A100-SXM4-40GB, six CPUs, >52 GiB available host memory, 48 GiB worker host cap and min(36 GiB, 90% VRAM) allocation cap. The V3 supervisor retains ownership locks and device monitoring.
+Stop on any failure, skip or identity drift. For a fresh run review the printed plan including 512 rows, both orders, A–C binary and pack, GRACE `86aa7a2`, LLMC `61c9cca` and digest `3c0ac7d2d346a2fd525f8cf70a4869862ab88536c0dce12d1de05bc0d63b4fb9`. One separately approved foreground attempt only, **10 minutes maximum supervised time** including worker setup, one idle A100-SXM4-40GB, six CPUs, >52 GiB available host memory, 48 GiB worker host cap and min(36 GiB, 90% VRAM) allocation cap. The V3 supervisor retains ownership locks and device monitoring.
 
 ```bash
 read -rp 'Approved idle A100 index > ' GPU_INDEX

@@ -1804,3 +1804,29 @@ V0-B recorded 114 exact FP16/BF16 cases. V0-C covered 192 synthetic timing rows.
 At Distillation `e5e0a1f` with pending parent edits and clean pinned GRACE `86aa7a2` and LLMC `61c9cca`, the live EXP-025 plan differed from the archived A8 plan only in the hashes of the launcher and evidence publisher. V3 previously required exact equality inside the worker. Planning and worker admission now pin the two reviewed live hashes while retaining strict replay of the original receipt. The [vLLM 0.6.6 registrations](https://github.com/vllm-project/vllm/blob/v0.6.6/csrc/torch_bindings.cpp) take six scaled MM arguments and four conversion arguments. The old registration check expected seven for MM. Corrected the checks and the coverage statement on early screen stops.
 
 Python 3.12.13 and Torch 2.14.1+cpu passed 21 tests including actual V0 admission, live plan comparison, rejection of changed source and thresholds, parsed operator schemas and synthetic timing replay. The [manual](../integration/exp025v/MANUAL.md) passed syntax checks for 12 Bash blocks. Offline ABC planning used a file hash fixture only. The local CPU interpreter lacks Transformers and the CUDA extension. Actual worker imports, operator loading, SM80 execution, model and data checks and throughput remain unverified. No new installation, synchronization, GPU work or scoring.
+
+### EXP-025V3-A · Operator-reported inspection failure · 27 December 2026
+
+The user reported wheel SHA-256 `67391737826703bb50f8a3e610b8518e063ee8062026be2b030b7812f5d0765d` and extracted extension SHA-256 `1c9251c3ee0f38078e2362e5cbd43a8e26f719373af8e380739ae32872601b39`. Inspection stopped at the runtime comparison before extension loading. The specific mismatch remains unknown. Added a [read-only comparison](../integration/exp025v/MANUAL.md#troubleshooting-the-exp-025-runtime-check) and checked mismatch reporting on local CPU at parent `0904458` with pinned children. No GPU measurement or experiment source change.
+
+### EXP-025V3-A · Hub version difference · 28 December 2026
+
+The operator reported only one difference in each interpreter, Hub 1.5.0 versus 1.33.0. The [GRACE smoke protocol](../reproduction/GRACE/reports/run_audits/postquant_image_smoke_20261213T065659Z_2FzJyq/protocol.json) and A8 agree on 1.33.0. Transformers 5.9.0 accepts both versions. The earlier dependency error still needs its traceback if it recurs. [Clone-only recovery instructions](../integration/exp025v/MANUAL.md#hub-mismatch-reported-on-28-december) passed shell syntax checks and four synthetic metadata checks locally. No server package change, extension load or GPU result verified.
+
+### EXP-025V3-A–C · Matched Qwen video pilot reviewed on 28 December 2026
+
+Local Distillation `b0d4242` received the [14-stage bundle](../integration/exp025v/reports/v3_abc_20261227T161140_111392Z/manifest.json). Replay reproduced `reject` at the reviewed digest. [Analysis, runtime identities and replay command](../integration/exp025v/review_abc_20261228.md). Clean run sources were Distillation `0904458`, GRACE `86aa7a2`, LLMC `61c9cca`. The single A100-SXM4-40GB run exited 0 after 0.824 h with Hub 1.33.0. Full retention, B+C2+D, seed 42, batch one, ten natural and two fixed probes per arm and order. All 24 matched RTN trace pairs agreed. No accuracy scoring.
+
+Mean seconds per ten were 195.343 BF16, 201.514 optimized W8A16, 197.627 RTN Triton and 197.149 RTN CUTLASS. CUTLASS reached 0.99111× / 0.99057× BF16 and 1.02544× / 1.01885× W8A16. It led Triton in one order. Both RTN arms saved 1.3104 GiB on 172, with BF16 KV still consuming 13.88 GiB. Preserve the speed rejection. The native converter was screened only. No calibrated LightCompress result, larger-model run, concurrency experiment or training decision.
+
+### EXP-025V · Supervisor question 1 · 28 December 2026
+
+[Historical replay and projection diagnostic](../integration/exp025v/PROJECTION.md) at local parent `b0d4242` with uncommitted work, GRACE `86aa7a2` and LLMC `61c9cca`. Replayed all 14 A–C stages and retained `reject`. The saved first-layer 512-row group took 438.221 µs BF16, 427.523 / 425.768 µs pre-encoded and 652.040 / 651.858 µs including matched conversion. The 51.54 billion useful operations yield 37.70% / 19.32–19.40% of the respective dense peaks for BF16 / encoded. All four shapes share one signed symbol. No per-shape durations or measured bottleneck in that bundle.
+
+Prepared fresh controls in both orders, direct and preallocated variants, a short trace and CPU replay outside the frozen V3 sources. Default Python lacked NumPy and Torch. After correcting a synthetic linear fixture, six diagnostic and 21 V3 tests passed with existing CPU Torch 2.14.0. No new GPU run, private data access, scoring or training. The deployment result stands. Review before a separate ten-minute maximum manual diagnostic.
+
+### EXP-025V · Q1 parser failure · 28 December 2026
+
+The operator's trace for `projection_20261228T041440_285009Z` at Q1 digest `f6163102…97b5b` shows signed dispatch and output checks passed. At `ff80d1b` the worker wrote timings and exported the private trace before `trace_rows` found multiple complete events with one label. The supervisor then reported worker failure. The trace categories, numerical results, elapsed time and memory remain unverified. No completed bundle.
+
+[Local fix and CPU recovery](../integration/exp025v/PROJECTION.md#recover-the-28-december-trace-failure-on-cpu) select a unique CPU annotation. Same-name GPU annotations are a plausible cause pending examination of the actual trace. Eight Q1 and 21 V3 CPU tests passed, including simulated duplicate labels and read-only recovery. The original failure remains recorded. No new GPU execution.

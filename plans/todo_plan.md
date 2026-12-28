@@ -1,7 +1,19 @@
 # FYP To-Do Plan
 
 **Created:** 2026-08-14 (Week 1)
-**Last updated:** 2026-12-27 (Asia/Singapore)
+**Last updated:** 2026-12-28 (Asia/Singapore)
+
+**28 December · Next session before the supervisor report.** Follow the [EXP-025V supervisor plan and handoff](exp025v_supervisor_20261228.md). The user selected three follow-ups before returning to 5% retention. This supersedes the earlier deferral recommendation. Preserve the A–C result and review approvals separately before any server work.
+
+- [~] Explain the small pre-encoded INT8 advantage. Effective peak fractions were 37.70% BF16 and 19.32–19.40% encoded INT8 in V3. The first Q1 attempt passed output and signed dispatch checks, then failed parsing repeated trace labels after timing. [Recover the saved timings and trace on CPU](../integration/exp025v/PROJECTION.md#recover-the-28-december-trace-failure-on-cpu) before considering another GPU attempt. The local fix passed 29 CPU tests. Partial results and attribution await review.
+- [~] Complete V3-D with calibrated custom and adapted LightCompress SmoothQuant. The private ledger search returned zero matches in the checked locations. The [CPU calibration builder and handoff](../integration/exp025v/CALIBRATION.md) are ready locally. All 34 CPU tests passed, including five new builder checks. Confirm the image and video pools, holdout inventory, permissions, loss limits, priority suites and time budget before launch. The user chose conditional V3-E development scoring. Skip scoring if no deployment qualifies. Otherwise require a clean five-question pilot, cost review and manual confirmation before all 850 questions.
+- [ ] Design, implement and evaluate V4 on original Qwen3-VL-2B-Instruct and 8B-Instruct with the same W8A8 recipe and fresh BF16 controls. Report what quantization adds to the proposed token reduction study.
+
+**28 December · EXP-025V3-A–C reviewed earlier.** [All 14 stages verified](../integration/exp025v/review_abc_20261228.md). CUTLASS achieved 0.99111× / 0.99057× BF16 throughput and saved 1.3104 GiB on 172. Neither RTN deployment qualified. The extension and runtime checks passed in the returned run. The initial recommendation was to defer D–E, scoring, larger models and batching studies. No training decision.
+
+**28 December · V3-A Hub mismatch identified.** The user reported Hub 1.5.0 in both environments. GRACE smoke and A8 recorded 1.33.0. [Check the clone's constraints and preview the single-package repair](../integration/exp025v/MANUAL.md#hub-mismatch-reported-on-28-december) before retrying inspection. Preserve the original environment. Extension loading and GPU work remain pending.
+
+**27 December · V3-A inspection stopped before extension loading.** The operator extracted the vLLM 0.6.6 extension and reported `Restore the EXP-025 runtime`. [Compare the clone and original against A8](../integration/exp025v/MANUAL.md#troubleshooting-the-exp-025-runtime-check) before any package changes. Repeat inspection before planning or GPU work.
 
 **27 December · V3 launch review.** [Manual setup and A–C commands](../integration/exp025v/MANUAL.md) now use the returned V0 group. The local fix pins the two live GRACE publication hashes and checks the six-argument scaled MM and four-argument converter. 21 CPU tests passed. Review and synchronize the parent changes before use. The isolated GRACE runtime, actual extension inspection and fresh plan digest remain outstanding. A–C requires separate GPU approval. Stop after its first verified bundle.
 
@@ -64,7 +76,7 @@ Track actuals in the [interactive planner](publication-planner.html) or [CSV](pu
 - [x] 26 December · Verified the [returned A8 pilot](../reproduction/GRACE/reports/native_ptq/exp025_a8_20261226T031916Z_20261226T035404_737917Z/summary.md), plan digest and 112 source hashes. Shared conversion passed the projection screen. Complete throughput reached 0.98487× and 0.99202× BF16. No quality decision.
 - [x] 26 December · Implemented [V3-A through V3-E](../integration/exp025v/MANUAL.md) locally with two foreground launches and numeric replay. 18 V3 tests and 83 existing child tests passed. The operator build and GPU path remain unvalidated.
 - [x] 27 December · Verified [V0-B/C](../integration/exp025v/review_v0_20261227.md) and V3 source checks locally. All 114 probe cases and 192 synthetic timing rows were present. No V0 rerun needed.
-- [ ] Review a GRACE-compatible Qwen extension, then the A–C runtime comparison after separate approval. Keep the investigation bounded by the BF16 gap. Review the first bundle, B8 and LightCompress calibration exclusions, numerical equivalence and budget before D–E. Approve scoring and tolerances separately.
+- [x] 28 December · Reviewed the GRACE-compatible extension and [A–C runtime comparison](../integration/exp025v/reports/v3_abc_20261227T161140_111392Z/summary.md). Both matched RTN arms missed the target. Any future D–E work requires separate review of B8 and LightCompress calibration exclusions, numerical equivalence, budget and scoring tolerances.
 - [ ] Consider EXP-026 only for a precision with a viable runtime and a confirmed PTQ accuracy deficit. Measure recovery against the best same-format PTQ control before proposing joint pruning-aware training.
 
 - [x] On 24 December, set B+C2+D as the [shared default for new GRACE video experiments](../reproduction/GRACE/evaluation/protocols/video_defaults.json). The [native packed W8 initializer](../reproduction/GRACE/experiments/packed_w8_speed/README.md) verified EXP-022 and pinned the matched full-retention BF16 and W8 controls locally. Six CPU tests passed. No GPU launch or change to scoring.

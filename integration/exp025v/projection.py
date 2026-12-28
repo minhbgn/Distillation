@@ -11,6 +11,36 @@ from .projection_worker import worker
 from .v3_contract import (GRACE, HERE, LLMC, ROOT, check_live_plan, digest, identity, lc,
                           p, require, sha, study, t)
 
+FAILED_PLAN = 'f616310233d7504fe8607acf7b24427369307e031cedaf0905c173838a297b5b'
+
+
+def recover(root):
+    """Read-only analysis of the original trace-parser failure. Never publish a success."""
+    spec = lc.read(root/'plan.json')
+    require(digest(spec) == FAILED_PLAN, 'Expected the original Q1 plan from ff80d1b')
+    status = lc.read(root/'exit.json')
+    device = lc.read(root/'device.json')
+    require(status['status'] == 1 and status['compute_samples'] > 0
+            and 0 < status['elapsed'] <= 60*spec['minutes']
+            and 0 < status['host_peak'] <= 48*t.GIB
+            and 0 < status['device_peak_sampled'] < .9*spec['device']['total']
+            and identity(device['gpu_uuid_hash'])
+            and device == dict(spec['device'], gpu_uuid_hash=device['gpu_uuid_hash'])
+            and not (root/'data.json').exists(), 'Unexpected Q1 attempt or supervision record')
+    timings = root/'timings.json'
+    trace = root/'private-trace.json'
+    lines = analysis.timing_lines(lc.read(timings))
+    print('PARTIAL Q1 · failed worker, exit 1 · no completion or final memory receipt')
+    print(f"Supervised {status['elapsed']:.2f} s · original plan {FAILED_PLAN}")
+    print('Timing SHA-256', sha(timings))
+    # Keep the measured distributions accessible even if the trace is incomplete.
+    print('\n'.join(lines), flush=True)
+    events = json.loads(trace.read_text())['traceEvents']
+    rows = analysis.trace_rows(events)
+    print('Trace SHA-256', sha(trace))
+    print('\n'.join(analysis.trace_table(rows)))
+    print('Partial analysis only. Source checks after timing and final GPU identity were not recorded.')
+
 
 def plan():
     state = analysis.prior()
@@ -108,6 +138,8 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(dest='action', required=True)
     commands.add_parser('historical')
+    commands.add_parser('recover', help='Print partial timings and trace from the failed ff80d1b attempt').add_argument(
+        'folder', type=Path)
     commands.add_parser('verify').add_argument('folder', type=Path)
     for action in ('plan', 'run'):
         cmd = commands.add_parser(action)
@@ -118,6 +150,9 @@ def main():
     args = cli.parse_args()
     if args.action == 'historical':
         print(analysis.historical())
+        return
+    if args.action == 'recover':
+        recover(args.folder)
         return
     spec = plan()
     if args.action == 'verify':

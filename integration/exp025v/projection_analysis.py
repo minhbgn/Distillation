@@ -60,15 +60,26 @@ def historical():
 def trace_rows(events):
     """Each region starts drained and synchronizes before closing. Times are in µs."""
     rows = {}
+    previous_end = None
     for path in PATHS:
-        region, = [e for e in events if e.get('name') == 'projection/' + path and e.get('ph') == 'X']
+        # Kineto can mirror a record_function label onto the GPU timeline.
+        # Only the CPU range encloses both the launches and the final synchronize.
+        named = [e for e in events if e.get('name') == 'projection/' + path and e.get('ph') == 'X']
+        regions = [e for e in named if e.get('cat') == 'user_annotation']
+        require(len(regions) == 1, f'{path}: expected one CPU user_annotation, '
+                f'found {len(regions)} among {len(named)} complete events')
+        region = regions[0]
         start = region['ts']
+        require(positive(region['dur']) and (previous_end is None or start >= previous_end),
+                f'{path}: overlapping or out-of-order CPU regions')
+        previous_end = start + region['dur']
         inside = sorted((e for e in events if e.get('ph') == 'X'
-                         and start <= e['ts'] < start + region['dur']), key=lambda e: e['ts'])
+                         and start <= e['ts'] < previous_end), key=lambda e: e['ts'])
         gpu = [e for e in inside if e.get('cat') in ('kernel', 'gpu_memcpy', 'gpu_memset')]
         kernels = [e for e in gpu if e['cat'] == 'kernel']
-        require(len(kernels) == (11 if path == 'inclusive' else 7)
-                and len({e['args']['stream'] for e in kernels}) == 1, 'Unexpected trace dispatch')
+        expected = 11 if path == 'inclusive' else 7
+        require(len(kernels) == expected and len({e['args']['stream'] for e in kernels}) == 1,
+                f'{path}: expected {expected} kernels on one stream, found {len(kernels)} kernels')
         launches = [e for e in inside if e.get('cat') in ('cuda_runtime', 'cuda_driver')
                     and 'LaunchKernel' in e['name']]
         gaps, late, host = [], [], []
@@ -128,17 +139,17 @@ def trace_table(trace):
     return lines + [f'| Sum | seven | {sum(b):.2f} | {sum(q):.2f} | {sum(b)/sum(q):.3f}× |']
 
 
-def report(data):
+def timing_lines(samples):
     lines = ['# EXP-025V · 512-row projections', '',
              'Each sample averages 20 calls after five warmups. Effective rates count 2MKN per '
              'projection against dense 312 BF16 or 624 INT8. The rates include all event-window costs. '
              'Ratios use the normal BF16 control in the same order.', '']
-    require(set(data['samples']) == set(CASES), 'Wrong shape coverage')
+    require(set(samples) == set(CASES), 'Wrong shape coverage')
     for case in CASES:
         work = operations(case)
         lines += [f'## {case} · {work:,} operations', '',
                   f'Peak-only times in µs · BF16 {work/312e6:.3f} · INT8 {work/624e6:.3f}', '']
-        for i, (row, order) in enumerate(zip(data['samples'][case], ORDERS, strict=True), 1):
+        for i, (row, order) in enumerate(zip(samples[case], ORDERS, strict=True), 1):
             require(row['order'] == order and set(row['ms']) == set(PATHS), 'Invalid timing order')
             values = {path: row['ms'][path] for path in order}
             lines += [f'### Order {i}', '', *table(case, values), '']
@@ -155,7 +166,11 @@ def report(data):
                 lines += ['', 'Illustrative ×28 only, ms · ' + ' · '.join(
                     f'{k} {us[k]*.028:.3f}' for k in ('bf16', 'encoded', 'inclusive'))]
             lines.append('')
-    lines += trace_table(data['trace'])
+    return lines
+
+
+def report(data):
+    lines = timing_lines(data['samples']) + trace_table(data['trace'])
     lines += ['', 'Use both orders and sample ranges. Path differences are sensitivity checks, '
               'with overlapping costs. The trace includes scaled epilogues. No hardware counters, '
               'video speedup or quality conclusion.', '']

@@ -92,6 +92,100 @@ read -rp 'Reviewed extension SHA-256 > ' EXT_SHA
 CUDA_VISIBLE_DEVICES='' "$PY" -B -m "$V3" inspect "${EXT:?reviewed operator library}" --sha256 "${EXT_SHA:?reviewed digest}"
 ```
 
+### Troubleshooting the EXP-025 runtime check
+
+If `inspect` raises `Restore the EXP-025 runtime`, it stopped before loading the extension. Use the same shell and keep its environment settings. Set `GRACE_ENV` to the original environment's absolute prefix if available. The first check below covers the clone and the second covers the original. The comparison reads the archived A8 manifest, hides GPUs and loads no vLLM extension.
+
+```bash
+for py in "${PY:?Set PY to the cloned Python}" "${GRACE_ENV:+$GRACE_ENV/bin/python}"; do
+  [ -x "$py" ] || { echo "Original GRACE interpreter unavailable: $py"; continue; }
+  CUDA_VISIBLE_DEVICES='' "$py" -B - <<'PY'
+import json, sys
+from importlib import metadata
+from integration.exp025v.v3_contract import BUNDLE
+
+print("Checking", sys.executable, flush=True)
+d = json.loads((BUNDLE / "manifest.json").read_text())["device"]
+env = d["environment"]
+want = dict(d["packages"], python=env["python"], cuda=env["cuda"], triton=env["triton"])
+got = {"python": sys.version}
+for name in d["packages"]:
+    try:
+        got[name] = metadata.version(name)
+    except metadata.PackageNotFoundError:
+        got[name] = "missing"
+try:
+    import torch, triton
+    got.update(cuda=torch.version.cuda, triton=triton.__version__)
+except Exception as exc:
+    print("Import error:", exc)
+for name, expected in want.items():
+    if got.get(name) != expected:
+        print(f"{name}: expected {expected!r}, found {got.get(name)!r}")
+if got == want:
+    print("All runtime fields match")
+PY
+done
+```
+
+Review the mismatches before changing packages. A difference confined to the clone points to its setup. If both environments differ, check which interpreter and package paths the original A8 run used. Preserve the original environment and receipts. Repeat section 1c after resolving the mismatch.
+
+### Hub mismatch reported on 28 December
+
+Both the original and clone reported `huggingface-hub==1.5.0`. A8 and the earlier GRACE smoke protocol require `1.33.0`. The [Transformers 5.9.0 dependency table](https://github.com/huggingface/transformers/blob/v5.9.0/src/transformers/dependency_versions_table.py) accepts both. The previous import error is unresolved. Preserve the original and check for other constraints in the clone before repairing it. The commands below are specific to the reported clone. Run from the parent root. Stop on any failure.
+
+```bash
+export PY=/raid/bgnminh/v3-env-u9xDHRr1/grace/bin/python
+export PYTHONNOUSERSITE=1
+unset PYTHONPATH PYTHONHOME
+CUDA_VISIBLE_DEVICES='' "$PY" -B - <<'PY'
+import sys
+from pathlib import Path
+from importlib import metadata as md
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
+
+prefix = Path(sys.prefix).resolve()
+print("Checking", prefix)
+if prefix != Path("/raid/bgnminh/v3-env-u9xDHRr1/grace"):
+    raise SystemExit("STOP: wrong environment")
+hub = md.distribution("huggingface-hub")
+print("Current Hub", hub.version, hub.locate_file(""))
+if not Path(hub.locate_file("")).resolve().is_relative_to(prefix):
+    raise SystemExit("STOP: Hub is outside the clone")
+for dist in md.distributions():
+    for raw in dist.requires or ():
+        if "huggingface" not in raw.lower():
+            continue
+        req = Requirement(raw)
+        if canonicalize_name(req.name) != "huggingface-hub" or (req.marker and not req.marker.evaluate()):
+            continue
+        print(dist.name, dist.version, req)
+        if req.url or "1.33.0" not in req.specifier:
+            raise SystemExit("STOP: review the requirement above")
+print("Hub requirements passed")
+PY
+```
+
+After `Hub requirements passed`, use the approved index to download the [published wheel](https://pypi.org/project/huggingface-hub/1.33.0/#files) and verify its SHA-256. The offline preview tests whether the clone already satisfies the wheel's own dependencies.
+
+```bash
+HUB_DIR=$(mktemp -d /raid/bgnminh/v3-hub-XXXXXXXX) &&
+  HUB_WHEEL="$HUB_DIR/huggingface_hub-1.33.0-py3-none-any.whl" &&
+  "$PY" -B -m pip download --only-binary=:all: --no-deps -d "$HUB_DIR" 'huggingface-hub==1.33.0' &&
+  echo "04e434b06e100eddbce9a6e817d72693a7884b10a79bd67ab48080d5c07eb899  $HUB_WHEEL" | sha256sum -c - &&
+  "$PY" -B -m pip install --dry-run --no-index "$HUB_WHEEL"
+```
+
+Only for a reviewed single-package repair in this clone, after checksum success and a preview listing only Hub 1.33.0, run the following in the same shell. Preserve any errors for review. Keep the original environment, gates and historical records unchanged.
+
+```bash
+"$PY" -B -m pip install --no-index "${HUB_WHEEL:?}" &&
+  "$PY" -B -m pip check
+```
+
+Repeat the runtime comparison above for the clone and then section 1c. The original may still differ. If the import fails again, capture the first full traceback before any further changes.
+
 ## 2. First run · V3-A through V3-C
 
 Set `GPU_INDEX` to the approved idle physical A100-SXM4-40GB. Six CPU cores and over 52 GiB available host/cgroup memory are required. The supervisor retains the 48 GiB worker host cap, 36 GiB or 90% allocation cap, whole-device headroom check, ownership locks and timeout. The proposed 90-minute maximum includes setup and validation. Eight measured arm windows extrapolate to about 46 minutes including the original overhead. Review the actual budget before use.

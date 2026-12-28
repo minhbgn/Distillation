@@ -1,5 +1,7 @@
 """Synthetic timing/trace fixtures and CPU replay. No CUDA or private assets."""
+from contextlib import redirect_stdout
 from copy import deepcopy
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -13,7 +15,7 @@ def events():
     out = []
     for i, path in enumerate(a.PATHS):
         start = i * 200
-        out.append(dict(name='projection/'+path, ph='X', ts=start, dur=150))
+        out.append(dict(name='projection/'+path, cat='user_annotation', ph='X', ts=start, dur=150))
         for j in range(11 if path == 'inclusive' else 7):
             stamp = start + 10*j
             out.extend([dict(ph='X', cat='cuda_runtime', name='cudaLaunchKernel',
@@ -77,6 +79,49 @@ class Projection(TestCase):
         raw.pop(1)
         with self.assertRaises(ValueError):
             a.trace_rows(raw)
+
+    def test_same_name_on_gpu_does_not_select_device_interval(self):
+        raw = events()
+        mirrors = [dict(e, cat='gpu_user_annotation', ts=e['ts']+3, dur=65)
+                   for e in raw if e['cat'] == 'user_annotation']
+        expected = a.trace_rows(raw)
+        self.assertEqual(a.trace_rows(mirrors + raw), expected)
+        self.assertEqual(a.trace_rows(raw + mirrors), expected)
+        for bad in [mirrors + raw[1:], [raw[0]] + raw, [dict(raw[0], dur=210)] + raw[1:]]:
+            with self.assertRaisesRegex(ValueError, 'bf16|encoded'):
+                a.trace_rows(bad)
+
+    def test_recover_read_only(self):
+        state = fixture(self.spec)
+        original = deepcopy(self.spec)
+        original['diagnostic'].update({
+            'projection.py': 'a2654a7e6b4caa07390b9da4f7586fbd702c7dbd1ce1b5aedf93f1263c789536',
+            'projection_analysis.py': 'ea89bb5f4c696383bd5e81b5f6fb99fabac453e5aba265bac7ce1429e1c77b2d',
+        })
+        self.assertEqual(cli.digest(original), cli.FAILED_PLAN)
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            for name, value in [('plan', original), ('device', state['device']),
+                                ('exit', dict(state['exit'], status=1)),
+                                ('timings', state['data']['samples'])]:
+                cli.lc.write(folder/(name+'.json'), value)
+            output = StringIO()
+            with redirect_stdout(output), self.assertRaises(FileNotFoundError):
+                cli.recover(folder)
+            self.assertIn('## seven', output.getvalue())
+            raw = events()
+            cli.lc.write(folder/'private-trace.json', dict(traceEvents=raw+[
+                dict(raw[0], cat='gpu_user_annotation')]))
+            before = {f.name: cli.sha(f) for f in folder.iterdir()}
+            output = StringIO()
+            with redirect_stdout(output):
+                cli.recover(folder)
+            self.assertIn('PARTIAL Q1', output.getvalue())
+            self.assertIn('Kernel ratio', output.getvalue())
+            self.assertEqual(before, {f.name: cli.sha(f) for f in folder.iterdir()})
+            cli.lc.write(folder/'data.json', {})
+            with self.assertRaises(ValueError):
+                cli.recover(folder)
 
     def test_reject_invalid_evidence(self):
         for change in [
