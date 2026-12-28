@@ -1,0 +1,29 @@
+{
+  "data": {
+    "arm": "rtn_triton",
+    "case": "videomme-14",
+    "dispatch": {
+      "decode": 196,
+      "encode_decode": 112,
+      "encode_full": 14336,
+      "encode_tail": 112,
+      "full": 25088,
+      "tail": 196
+    },
+    "endpoints": {
+      "high": 0,
+      "low": 0,
+      "values": 0
+    },
+    "layer_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "layers": 0,
+    "logits": [
+      0.0,
+      0.0
+    ],
+    "projection_us": 10686.586999999996,
+    "trace": "0611f8085b9585aebb4b273da8950cc17b6b1d037b53a4f508fea06b4dd72f13"
+  },
+  "elapsed": 95.49125028401613,
+  "stage": "gate"
+}
