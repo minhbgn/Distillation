@@ -211,6 +211,8 @@ Fresh released BF16, optimized trained W8A16, RTN/Triton and RTN/CUTLASS run for
 
 ## 3. Second run · V3-D and optional V3-E
 
+**28 December Q2 update.** Follow the [NExT-QA handoff](NEXTQA.md) for the approved 64+64 calibration, two time limits and conditional scoring. The generic commands below use one shared timer.
+
 Set `ABC` to the verified first bundle. Use the same V0 group, sources and extension. Set `EXP025V_EXPORT_PY` to the reviewed LLMC export Python from the [LLMC setup](../../reproduction/LLMC/experiments/exp025v/MANUAL.md). The subprocess receives CPU tensors only, with GPUs hidden. Allow private disk for 28 BF16 source blocks, INT8 deltas and raw results. Preserve these artifacts on the asset machine.
 
 Set `CAL` to an approved private JSON file. It contains `source` as the SHA-256 of the sampling record, `seed` equal to 42, `confirmation` as a nonempty list of held-out media SHA-256 values and `rows` in approved order. Supply 64 images followed by 64 videos, each with exactly `kind` (image or video), absolute local `path`, file SHA-256 `media` and nonempty plain `prompt` without an answer. Use unique media. The loader checks actual media bytes against all 850 development questions and the declared holdout list before calibration. An omitted holdout cannot be independently detected. The approval must cover reading the development media for exclusions even if scoring is off.

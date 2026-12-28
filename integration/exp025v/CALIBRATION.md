@@ -1,5 +1,7 @@
 # Q2 · Prepare the V3-D calibration sample
 
+**Approved Q2 procedure.** Use the [NExT-QA acquisition, exclusion and launch handoff](NEXTQA.md) for the 64+64 sample. The instructions below describe the generic input route.
+
 The first private JSON search returned zero matches in the locations checked. The [V3 launcher](MANUAL.md#3-second-run--v3-d-and-optional-v3-e) consumes an existing ledger. The [CPU builder](prepare_calibration.py) creates one from approved local inputs. It leaves the source-bound V3 files and A–C evidence unchanged.
 
 ## Locate candidate sources
@@ -46,4 +48,4 @@ CUDA_VISIBLE_DEVICES='' PYTHONNOUSERSITE=1 "${PY:?V3 Python}" -B \
 
 Stop on any failure. Preserve partial attempts. The builder shuffles the two input lists in order with one seed-42 generator, skips duplicate and excluded byte hashes and writes 64 images followed by 64 videos. The ledger binds the private sampling record by file hash. Review both files privately, including input hashes, selected prompts, video durations, permissions and exclusion coverage. Keep the inputs, both JSON files and all media off Git. The GPU worker rechecks media bytes.
 
-For the [combined launch](MANUAL.md#3-second-run--v3-d-and-optional-v3-e), the user selected `quality=development`. Agree priority suites, percentage-point loss limits and total minutes before generating the separate review file and fresh plan digest. No qualifying deployment means no scoring. After a clean five-question pilot, review the time projection and remaining ceiling. Enter `DEVELOPMENT` only to approve all 850 fresh questions, or `STOP` to retain the pilot. The timer continues at the prompt.
+For the [combined launch](MANUAL.md#3-second-run--v3-d-and-optional-v3-e), the user selected `quality=development`. The [Q2 wrapper](NEXTQA.md) sets separate 3-hour and 48-hour ceilings. The 1 pp pooled and 3 pp per-suite limits flag results for review only. No qualifying deployment means no scoring. After a clean five-question pilot, review the time projection and remaining ceiling. Enter `DEVELOPMENT` only to approve all 850 fresh questions, or `STOP` to retain the pilot. The timer continues at the prompt.

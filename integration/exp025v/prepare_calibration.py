@@ -99,6 +99,12 @@ def prepare(images, videos, confirmation, output, image_root=None):
                   excluded=digest(sorted(dev.union(held))), subset_mode=image_root is not None,
                   candidates={k: len(v) for k, v in pools.items()}, selection=digest(rows))
     output.mkdir(mode=0o700)
+    write_ledger(output, record, rows, held, dev)
+
+
+def write_ledger(output, record, rows, held, dev):
+    require(dev.isdisjoint(held) and dev.isdisjoint(row['media'] for row in rows),
+            'Development media overlap')
     source = output / 'sampling.json'
     lc.write(source, record)
     ledger = dict(seed=42, source=sha(source), rows=rows, confirmation=sorted(set(held)))
