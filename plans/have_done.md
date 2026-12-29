@@ -722,3 +722,15 @@ The [parent workflow](../integration/exp025v/MANUAL.md) compares identical RTN e
 ### TASK-055 · 29 December · Design the quantized inference follow-up
 
 [EXP-026–028](exp026_028_quantized_inference.md) cover input-to-answer timing, longer answers and a full inference engine. Compared historical video and decoder measurements and prepared a [short supervisor update](exp025v_supervisor_update.md). Design only.
+
+### TASK-056 · 30 December · Review Q3 video timing and the case for joint training
+
+[Supervisor brief](q3_video_brief_20261230.pdf) · [Analysis](q3_video_review_20261230.md). Verified the Q3 video bundle. On nine natural answers W8A8 gained 0.42% throughput on 8B and lost 1.77% on 2B. Rechecked the earlier pruning pilot on the common short and long windows. Proposed measuring pruning against BF16 at matched budgets before deciding on joint training.
+
+### TASK-057 · 30 December · Define the final comparison before supervisor review
+
+[EXP-029](exp029_matched_r5.md) compares Q2 LightCompress W8A8 and optimized QAT W8A16 against fresh 2B BF16 controls at adaptive SparseVLM r5. Documented concurrent execution on two GPUs, the device swap, matching checks, timing boundary and next-session handoff. Deferred EXP-026–028. Design only.
+
+### TASK-058 · 30 December · Implement the 850-question EXP-029 runner
+
+[Manual handoff](../integration/exp029/README.md). Each candidate gets a fresh same-GPU BF16 comparison on two balanced 425-question halves. Paired windows resume within a 12-hour cumulative ceiling per GPU. Local CPU checks passed. No EXP-029 measurements yet.

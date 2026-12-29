@@ -1,5 +1,7 @@
 # EXP-026–028 · Optimizing quantized Qwen3-VL inference
 
+**30 December 2026 · Deferred until supervisor review.** [EXP-029](exp029_matched_r5.md) is the only planned experiment before the meeting. It can proceed independently of the timing redesign, answer-length study and full-engine comparison. Keep these IDs reserved. The original designs below predate the [Q3 video results](q3_video_review_20261230.md).
+
 **29 December 2026 · Designs for review.** [Supervisor update](exp025v_supervisor_update.md) · [Previous results](exp025v_supervisor_results_20261229.md) · [Literature and reasoning](exp025v_followup_20261229.md)
 
 Use the experiment letters from the discussion below. The earlier follow-up note ordered its first two proposals differently. The [25 December plan](research_direction_20261225.md) used EXP-026 provisionally for training. That unrun proposal remains deferred as **conditional deployment-matched QAT**, without a new number. The current EXP-026 design only concerns timing. Historical protocols and results stay as recorded.
@@ -10,11 +12,11 @@ Use the experiment letters from the discussion below. The earlier follow-up note
 | [EXP-027 · B](#exp-027) | How quickly do extra output steps use up the 8B prefill gain? | Raw 8B Instruct BF16 vs W8A8, then conditional matched video | Determine which answer lengths favor each format |
 | [EXP-028 · C](#exp-028) | Does the full engine make W8A8 faster than its own BF16? | Same 2B SFT weights, both precisions on both runtimes | Separate engine improvement from quantization improvement |
 
-Start with the EXP-026 timing contract. EXP-027 addresses model size and answer length. EXP-028 can follow EXP-026 independently if the 2B deployment decision takes priority. Keep r5 pruning separate. No new execution, installation, data access, scoring, training or synchronization is approved by these designs.
+If reopened, start with the EXP-026 timing contract. EXP-027 addresses model size and answer length. EXP-028 can follow EXP-026 independently if the 2B deployment decision takes priority. Keep r5 pruning separate. No new execution, installation, data access, scoring, training or synchronization is approved by these designs.
 
 ## What the existing numbers mean
 
-**Only 2B has measured video input-to-answer times.** These historical windows include checks in the execution path. We cannot recover the new timings by subtracting estimated overhead. Speedup is BF16 seconds divided by candidate seconds for equal work. Above one favors the candidate. Each row uses fresh controls from its own session. Times are means across two orders, ratios use unrounded totals where available.
+**At the time of this design, only 2B had measured video input-to-answer times.** These historical windows include checks in the execution path. We cannot recover the new timings by subtracting estimated overhead. Speedup is BF16 seconds divided by candidate seconds for equal work. Above one favors the candidate. Each row uses fresh controls from its own session. Times are means across two orders, ratios use unrounded totals where available.
 
 | 2B video study | Work per order | BF16 s | Candidate s | Relative throughput |
 |---|---|---:|---:|---:|

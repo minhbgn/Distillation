@@ -1,17 +1,29 @@
 # FYP To-Do Plan
 
 **Created:** 2026-08-14 (Week 1)
-**Last updated:** 2026-12-29 (Asia/Singapore)
+**Last updated:** 2026-12-30 (Asia/Singapore)
+
+**30 December · Local runner ready for review — [EXP-029 · matched r5 video inference](exp029_matched_r5.md).** This is the last planned experiment before supervisor review. It supersedes the broader pilot proposed in the Q3 review. [EXP-026–028](exp026_028_quantized_inference.md), the full/r10 comparison and joint training are deferred.
+
+- [x] Document three 2B arms with adaptive SparseVLM r5 only. Compare Q2 LightCompress W8A8 and optimized QAT W8A16 concurrently against fresh same-device BF16 controls. Swap candidates between two GPUs for the reverse order. EXP-022 supplies no timing control.
+- [x] Implement the [EXP-029 runner and manual handoff](../integration/exp029/README.md). The operator selected the EXP-019 development sample once per candidate, balanced across two 425-question halves. GPU 2 runs A/B/C/A and GPU 4 runs A/C/B/A with fresh matched controls. Preserve the cumulative 12-hour ceiling per GPU across resumptions. Order, GPU and question mix change together.
+- [x] Local preview and CPU tests cover r5, rank and merge budgets, selector-only calls, cache lengths, projected dispatch counts, paired window recovery, failure handling and offline replay. GPU arithmetic, availability of the retained private pack and completion within budget remain unverified.
+- [ ] After separate approvals, review the returned comparison and report the speed and memory decision to the supervisor. No automatic sweep, scoring or training.
+
+**30 December · Q3 video reviewed.** [Supervisor brief](q3_video_brief_20261230.pdf) · [Analysis and speed-first training proposal](q3_video_review_20261230.md). This closes the video follow-up below. Keep the completed Q2 decision intact.
+
+- [x] Verified [88 end-to-end requests](../integration/exp025v/reports/video_size_20261229T114830_164852Z/summary.md). W8A8 achieved 0.98235× / 0.96138× at 2B and 1.00424× / 1.00510× at 8B for natural / fixed-32. Natural peak allocation fell 1.31 / 6.46 GiB. No quality result.
+- [x] Narrowed EXP-029 to r5 with one selector and two quantized candidates against pruned BF16. Defer the incremental r5 versus r10 question.
 
 **29 December · Q3 end-to-end video follow-up.** [Implementation and manual handoff](../integration/exp025v/Q3.md#end-to-end-video-comparison). The user requested an instrumented video comparison alongside the completed decoder study. Keep the original results, EXP-026–028 proposals and r5 decisions separate.
 
 - [x] Implement raw 2B and 8B BF16 versus retained Q3 LightCompress W8A8 on nine natural requests and both fixed-32 probes. Recompute V3 A–C and Q2 on those exact windows. Exclude Video-MMMU 172 from every arm because estimated 8B BF16 storage exceeds the existing device cap.
-- [ ] Review the private pack availability, matched workload and proposed 60-minute ceiling before any separately approved synchronization or manual GPU run. No new video result yet.
+- [x] The operator returned the video bundle at `a234696`. Local replay checked the recorded pack, workload and supervision receipts. Worker time was 29 min 40 s.
 
 **29 December · Quantized inference follow-up for supervisor review.** [Eight-sentence update](exp025v_supervisor_update.md) · [EXP-026–028 designs and historical timing comparison](exp026_028_quantized_inference.md). These are proposed experiments. Keep the EXP-025V result and separate r5 plan intact. No runs or environment changes approved.
 
 - [x] Document EXP-026 input-to-answer timing, EXP-027 answer length and 8B video comparison, and EXP-028 full-engine comparison. The earlier conditional QAT proposal is deferred without an assigned experiment number.
-- [ ] Review the deployment question, timing contract and costs with the supervisor before selecting a pilot.
+- [ ] Deferred until after EXP-029 and supervisor review. Revisit the deployment question, timing contract and costs before selecting any EXP-026–028 pilot.
 
 **29 December · Q1–Q3 reviewed.** [Supervisor brief](exp025v_supervisor_results_20261229.pdf) · [Analysis and next decisions](exp025v_supervisor_results_20261229.md). Close the current W8A8 throughput study. Keep the frozen 2B QAT W8A16 checkpoint for the r5 pruning comparison. No additional runs or training approved by this review.
 
@@ -20,7 +32,7 @@
 - [x] Explain the small pre-encoded INT8 advantage. [Q1 partial recovery and supervisor interpretation](../integration/exp025v/review_projection_20261228.md) reviewed. The original 1.025–1.029× gain did not repeat. Scaled kernels reached 1.253× in one trace, normal encoded calls 0.843× / 0.822× and matched preallocation 1.226× / 1.297×. Calling overhead can erase a shape-dependent benefit. The historical baseline shift remains unresolved. Stop this diagnostic with the worker failure recorded and the V3 video rejection intact.
 - [x] [Q2 / V3-D review](../integration/exp025v/review_de_20261229.md) verified all 18 stages. LightCompress saved 1.3104 GiB and beat W8A16 by 2.74% / 2.71%, but achieved only 1.00778× / 1.01799× BF16. Prefill slowed in both orders. The BF16 vision and embedding time difference exceeded the total gain. Close D with the rejection intact. E skipped under the rule, quality unknown. No repeat or extra scoring.
 - [x] [Q3 / V4 verified](../integration/exp025v/reports/q3_20261229T094733_493221Z/summary.md). At 512 positions, the 8B/2B ratio of prefill speedups was 1.2673, with both below BF16 parity. Only 8B prefill at 8,192 positions won (1.0642×). All six combined workloads lost with 32 cached steps. Peak allocated savings were 1.31 / 6.46 GiB.
-- [ ] Review the [r5 decision and budget](exp025v_supervisor_results_20261229.md#proposed-sequence-for-review). Specify an incremental benefit over r10, version the GRACE retention protocol and validate counts before a separately approved pilot. Use fresh matched full W8, r10 and r5 controls. Prioritize adaptive if constrained. Scoring and GPU work remain separate decisions.
+- [ ] Deferred beyond the next supervisor meeting. Revisit the broader [r5 decision and budget](exp025v_supervisor_results_20261229.md#proposed-sequence-for-review) only if a fresh full W8, r10 and r5 comparison is still useful after EXP-029.
 
 **28 December · EXP-025V3-A–C reviewed earlier.** [All 14 stages verified](../integration/exp025v/review_abc_20261228.md). CUTLASS achieved 0.99111× / 0.99057× BF16 throughput and saved 1.3104 GiB on 172. Neither RTN deployment qualified. The extension and runtime checks passed in the returned run. The initial recommendation was to defer D–E, scoring, larger models and batching studies. No training decision.
 
