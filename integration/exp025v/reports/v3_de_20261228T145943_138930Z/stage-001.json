@@ -1,0 +1,26 @@
+{
+  "data": {
+    "export_seconds": 42.129145339131355,
+    "folds": 56,
+    "llmc": {
+      "environment": "10a6d13a354b702b7d09cf5f7b61be4dd8bc7e00a6aa3c73b7b229b73e5d719c",
+      "fold_error": 0.1875,
+      "pack": "ab66d23cdffaf532bea156d3be9606f486eb1c541ad7cc5d07bbc3a792958da6"
+    },
+    "products": 196,
+    "receipt": {
+      "alpha": 0.5,
+      "bf16": "3d341d5101ba3f2a726cc0d0034ff024114152369f8d4f1f2092b5a41adade97",
+      "excluded": "18e4cdd14252fe6c112f72d9a3a0c51d9665d04aeaa940cd2f4064ac4d3a7d09",
+      "images": 64,
+      "preprocessing": "71d13b2eb8c31aa60e32fe1828e2ab56d71c4f30702f40a4ec0a66a4c733e1cc",
+      "seed": 42,
+      "statistics": "fabc34eb0bdb57a377ff981f6cece14bfaf195dbf24b075e41d756ae3a3649a2",
+      "videos": 64
+    },
+    "seconds": 248.922319509089,
+    "sq": "4a4d7e8bc8be2516b160301b4d36e1d0dee759a431f0d98a908953a7c5f2d16d"
+  },
+  "elapsed": 291.08072432875633,
+  "stage": "calibration"
+}

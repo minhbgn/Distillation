@@ -1,0 +1,378 @@
+{
+  "data": {
+    "arm": "sq_cutlass",
+    "inputs": [
+      {
+        "case": "tempcompass-0",
+        "identity": "090021f150e08b499458c21b77ced6bbe9044ee4752c3db52fc8198e5b5aac8c",
+        "seconds": 0.14483648538589478
+      },
+      {
+        "case": "tempcompass-1",
+        "identity": "b1b52dbc68a56cfada7acc3cd5a68059767f8052688e578988546822d1a3e674",
+        "seconds": 0.12648597359657288
+      },
+      {
+        "case": "tempcompass-4",
+        "identity": "c0368ed043a93c9179fb36334043d4a9a1c4dfeb9fdf5b85d47cb7336f63f5ca",
+        "seconds": 0.12663820385932922
+      },
+      {
+        "case": "tempcompass-10",
+        "identity": "88bba3192430271f16f33d035a11630f91b1ae0f3ec79c09c5c9e88171328398",
+        "seconds": 0.16967295110225677
+      },
+      {
+        "case": "tempcompass-13",
+        "identity": "6e22f0fe3686746c6f9114eacf9d167f93f7f2b826ed74130ed75992218394fb",
+        "seconds": 0.1606050506234169
+      },
+      {
+        "case": "tempcompass-15",
+        "identity": "ed4767326deebf5e4a5b9e39af07e872ff560bb5738d9cf3c9292582f20b3c2f",
+        "seconds": 0.14326141774654388
+      },
+      {
+        "case": "videomme-14",
+        "identity": "5c0d52ad8037ccd98a2d3d7f5cdc38b607767554b23fafe4b69b6bf9ae20ad19",
+        "seconds": 8.064947351813316
+      },
+      {
+        "case": "videomme-23",
+        "identity": "253d81e7dece22cd1823dfd9dee8a129e3db38f876cd4dcb63a6095dcddcbb08",
+        "seconds": 8.001985274255276
+      },
+      {
+        "case": "videomme-39",
+        "identity": "c803dd7b16e27ac457a21c6e0576c3bd6b8b2d8cb93a09fb73c4c1584107f200",
+        "seconds": 9.049779899418354
+      },
+      {
+        "case": "videommmu_comprehension-172",
+        "identity": "6768daf33ef7b0004db58b4079c76fb84350fdd65f93c80974d70b6f8d06bd9a",
+        "seconds": 32.28363444656134
+      }
+    ],
+    "load_seconds": 6.373797841370106,
+    "number": 2,
+    "windows": [
+      {
+        "arm": "ptq",
+        "dispatch": {
+          "decode": 1176,
+          "encode_decode": 672,
+          "encode_full": 1344,
+          "encode_tail": 672,
+          "full": 2352,
+          "tail": 1176
+        },
+        "fixed": null,
+        "rows": [
+          {
+            "case": "tempcompass-0",
+            "cpu": 0.15569914877414703,
+            "decode": 0.04277246445417404,
+            "fast": 0,
+            "identity": "3d6cea2449f0f0e024fb7a6b3e08405a427fdf255a875ee1b22db31d1cf287bf",
+            "kv_bytes": 141639680,
+            "model": 0.37788495421409607,
+            "packed": 784,
+            "peak": 3033705472,
+            "prefill": 0.17247384041547775,
+            "prompt": 1234,
+            "request": 0.5347981750965118,
+            "reserved": 3112173568,
+            "staging": 0.000690847635269165,
+            "steps": 2,
+            "ttft": 0.4915679767727852,
+            "vision": 0.16168221831321716,
+            "wait": 0.15566866099834442
+          },
+          {
+            "case": "tempcompass-1",
+            "cpu": 0.12023811042308807,
+            "decode": 0.04373464733362198,
+            "fast": 0,
+            "identity": "ab1f6255a1b18d6230a0d1edb3b25a0d62c7022bb8b339b3aa7ba309e3fb152d",
+            "kv_bytes": 141524992,
+            "model": 0.3480154797434807,
+            "packed": 784,
+            "peak": 3033558016,
+            "prefill": 0.14052897691726685,
+            "prompt": 1233,
+            "request": 0.3489658981561661,
+            "reserved": 3112173568,
+            "staging": 0.0006959736347198486,
+            "steps": 2,
+            "ttft": 0.30477457493543625,
+            "vision": 0.16277684271335602,
+            "wait": 5.200505256652832e-06
+          },
+          {
+            "case": "tempcompass-4",
+            "cpu": 0.12195700407028198,
+            "decode": 0.04322747141122818,
+            "fast": 0,
+            "identity": "9a96da52d692e8109ffae4cc2d4990fae0e141a18076ce1195c926800fa828a7",
+            "kv_bytes": 141869056,
+            "model": 0.3438422828912735,
+            "packed": 784,
+            "peak": 3034000384,
+            "prefill": 0.13963082432746887,
+            "prompt": 1236,
+            "request": 0.34472253918647766,
+            "reserved": 3112173568,
+            "staging": 0.0007072016596794128,
+            "steps": 2,
+            "ttft": 0.30104753375053406,
+            "vision": 0.1600176766514778,
+            "wait": 7.204711437225342e-06
+          },
+          {
+            "case": "tempcompass-10",
+            "cpu": 0.1589333638548851,
+            "decode": 0.04326137900352478,
+            "fast": 0,
+            "identity": "3a610cf0d2c3dbbe9b764971525a11f84e893ead3afe0168a7596dcad718f8c7",
+            "kv_bytes": 156319744,
+            "model": 0.3427700474858284,
+            "packed": 784,
+            "peak": 3054282752,
+            "prefill": 0.14246222376823425,
+            "prompt": 1362,
+            "request": 0.3435828313231468,
+            "reserved": 3154116608,
+            "staging": 0.0007233619689941406,
+            "steps": 2,
+            "ttft": 0.29986754804849625,
+            "vision": 0.15603569895029068,
+            "wait": 6.735324859619141e-06
+          },
+          {
+            "case": "tempcompass-13",
+            "cpu": 0.18881931900978088,
+            "decode": 0.04408527910709381,
+            "fast": 0,
+            "identity": "123bc8561af31d7564421492830a7213bbc19562216f142702ace4ffb2ad4fe2",
+            "kv_bytes": 156663808,
+            "model": 0.3979146406054497,
+            "packed": 784,
+            "peak": 3054728192,
+            "prefill": 0.19298691302537918,
+            "prompt": 1365,
+            "request": 0.39870311319828033,
+            "reserved": 3154116608,
+            "staging": 0.0006873905658721924,
+            "steps": 2,
+            "ttft": 0.35414189100265503,
+            "vision": 0.15988434851169586,
+            "wait": 8.068978786468506e-06
+          },
+          {
+            "case": "tempcompass-15",
+            "cpu": 0.1379588022828102,
+            "decode": 0.042991846799850464,
+            "fast": 0,
+            "identity": "a393d4511c379496b99b22b1a68088e57bb768ba256019788c3005be5084e212",
+            "kv_bytes": 155516928,
+            "model": 0.33444540202617645,
+            "packed": 784,
+            "peak": 3053238784,
+            "prefill": 0.1395794376730919,
+            "prompt": 1355,
+            "request": 0.3376489356160164,
+            "reserved": 3154116608,
+            "staging": 0.0006890296936035156,
+            "steps": 2,
+            "ttft": 0.294223815202713,
+            "vision": 0.15092653781175613,
+            "wait": 7.778406143188477e-06
+          }
+        ],
+        "seconds": 2.3100767359137535
+      },
+      {
+        "arm": "ptq",
+        "dispatch": {
+          "decode": 588,
+          "encode_decode": 336,
+          "encode_full": 43792,
+          "encode_tail": 336,
+          "full": 76636,
+          "tail": 588
+        },
+        "fixed": null,
+        "rows": [
+          {
+            "case": "videomme-14",
+            "cpu": 7.625056028366089,
+            "decode": 0.043555647134780884,
+            "fast": 0,
+            "identity": "321b6eee414bd54faa0ea17d9b2c8b1612d9de28a4806ee4367bcac097a001c4",
+            "kv_bytes": 7523991552,
+            "model": 22.32013686746359,
+            "packed": 25480,
+            "peak": 12116091392,
+            "prefill": 17.92491314560175,
+            "prompt": 65603,
+            "request": 29.94782694429159,
+            "reserved": 13807648768,
+            "staging": 0.007455646991729736,
+            "steps": 2,
+            "ttft": 29.903475791215897,
+            "vision": 4.343433678150177,
+            "wait": 7.62519308924675
+          },
+          {
+            "case": "videomme-23",
+            "cpu": 7.967420823872089,
+            "decode": 0.043757133185863495,
+            "fast": 0,
+            "identity": "5c42d0e80ae4c0b2bfe195c82f4bb914aa4284b6c61d0829ce83cb3cb863e2ba",
+            "kv_bytes": 7724466176,
+            "model": 22.253296546638012,
+            "packed": 26068,
+            "peak": 12336428032,
+            "prefill": 18.629303134977818,
+            "prompt": 67351,
+            "request": 22.32360439002514,
+            "reserved": 14436794368,
+            "staging": 0.006747730076313019,
+            "steps": 2,
+            "ttft": 22.279299847781658,
+            "vision": 3.572835423052311,
+            "wait": 2.855062484741211e-05
+          },
+          {
+            "case": "videomme-39",
+            "cpu": 8.908196084201336,
+            "decode": 0.043734706938266754,
+            "fast": 0,
+            "identity": "ef5597f28cf312fbb2a61355514c6cd2d2d54efe81f1e01789cd7bbc94266643",
+            "kv_bytes": 7790755840,
+            "model": 23.43552488833666,
+            "packed": 26264,
+            "peak": 12428878848,
+            "prefill": 18.8170163705945,
+            "prompt": 67929,
+            "request": 23.50630909204483,
+            "reserved": 14436794368,
+            "staging": 0.006893947720527649,
+            "steps": 2,
+            "ttft": 23.461695425212383,
+            "vision": 4.567175589501858,
+            "wait": 1.8708407878875732e-05
+          }
+        ],
+        "seconds": 75.83125098794699
+      },
+      {
+        "arm": "ptq",
+        "dispatch": {
+          "decode": 196,
+          "encode_decode": 112,
+          "encode_full": 28336,
+          "encode_tail": 112,
+          "full": 49588,
+          "tail": 196
+        },
+        "fixed": null,
+        "rows": [
+          {
+            "case": "videommmu_comprehension-172",
+            "cpu": 31.600208550691605,
+            "decode": 0.06940994411706924,
+            "fast": 0,
+            "identity": "7b36fbfe4c3fa6a4e012325bc2d772929a4808881a2b5011a4dac34c6e6577b8",
+            "kv_bytes": 14904049664,
+            "model": 82.16708791255951,
+            "packed": 49980,
+            "peak": 21076894208,
+            "prefill": 64.02114802598953,
+            "prompt": 129952,
+            "request": 113.77342855930328,
+            "reserved": 24337448960,
+            "staging": 0.012465626001358032,
+            "steps": 2,
+            "ttft": 113.70318995416164,
+            "vision": 18.06321057677269,
+            "wait": 31.600283816456795
+          }
+        ],
+        "seconds": 113.9096664339304
+      },
+      {
+        "arm": "ptq",
+        "dispatch": {
+          "decode": 6076,
+          "encode_decode": 3472,
+          "encode_full": 224,
+          "encode_tail": 112,
+          "full": 392,
+          "tail": 196
+        },
+        "fixed": 32,
+        "rows": [
+          {
+            "case": "tempcompass-0",
+            "cpu": 0.1351652815937996,
+            "decode": 1.3282590210437775,
+            "fast": 0,
+            "identity": "cdb1b85d68f0a6789f78598de40e9ff63a15eb2d0a3fbcd0e01c9f5bd73906b3",
+            "kv_bytes": 145080320,
+            "model": 1.649976797401905,
+            "packed": 6664,
+            "peak": 3033705472,
+            "prefill": 0.14860079437494278,
+            "prompt": 1234,
+            "request": 1.7870421558618546,
+            "reserved": 3112173568,
+            "staging": 0.0007384419441223145,
+            "steps": 32,
+            "ttft": 0.45746979862451553,
+            "vision": 0.17149349302053452,
+            "wait": 0.13484345376491547
+          }
+        ],
+        "seconds": 1.7874723747372627
+      },
+      {
+        "arm": "ptq",
+        "dispatch": {
+          "decode": 6076,
+          "encode_decode": 3472,
+          "encode_full": 14336,
+          "encode_tail": 112,
+          "full": 25088,
+          "tail": 196
+        },
+        "fixed": 32,
+        "rows": [
+          {
+            "case": "videomme-14",
+            "cpu": 7.657571852207184,
+            "decode": 1.348606415092945,
+            "fast": 0,
+            "identity": "85e110f0a1c18d4f9756b9bc28776f99af1b48a3732682b7f9ace0f01d9a6024",
+            "kv_bytes": 7527432192,
+            "model": 22.67810169607401,
+            "packed": 31360,
+            "peak": 12116091392,
+            "prefill": 17.815836377441883,
+            "prompt": 65603,
+            "request": 30.338814064860344,
+            "reserved": 13807648768,
+            "staging": 0.006738610565662384,
+            "steps": 32,
+            "ttft": 28.988922081887722,
+            "vision": 3.50585325807333,
+            "wait": 7.657801985740662
+          }
+        ],
+        "seconds": 30.407572895288467
+      }
+    ]
+  },
+  "elapsed": 294.75197396427393,
+  "stage": "round"
+}

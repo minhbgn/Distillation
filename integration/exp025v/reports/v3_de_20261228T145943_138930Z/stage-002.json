@@ -1,0 +1,29 @@
+{
+  "data": {
+    "arm": "sq_triton",
+    "case": "tempcompass-0",
+    "dispatch": {
+      "decode": 196,
+      "encode_decode": 112,
+      "encode_full": 224,
+      "encode_tail": 112,
+      "full": 392,
+      "tail": 196
+    },
+    "endpoints": {
+      "high": 84457,
+      "low": 55577,
+      "values": 424919040
+    },
+    "layer_digest": "49bbe5333035835cb6ac3dc8cecdf0993c06cd724fdc67ff7ca03dc9752a1a3f",
+    "layers": 112,
+    "logits": [
+      0.0,
+      0.0
+    ],
+    "projection_us": null,
+    "trace": "3d6cea2449f0f0e024fb7a6b3e08405a427fdf255a875ee1b22db31d1cf287bf"
+  },
+  "elapsed": 11.479511708021164,
+  "stage": "gate"
+}

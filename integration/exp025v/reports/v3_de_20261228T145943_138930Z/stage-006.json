@@ -1,0 +1,29 @@
+{
+  "data": {
+    "arm": "llmc_cutlass",
+    "case": "tempcompass-0",
+    "dispatch": {
+      "decode": 196,
+      "encode_decode": 112,
+      "encode_full": 224,
+      "encode_tail": 112,
+      "full": 392,
+      "tail": 196
+    },
+    "endpoints": {
+      "high": 84546,
+      "low": 0,
+      "values": 424919040
+    },
+    "layer_digest": "1d1d0683c9f55e073e0e37711d9e5117f832d857c1bf1440a741b84cd745b549",
+    "layers": 112,
+    "logits": [
+      0.0,
+      0.0
+    ],
+    "projection_us": null,
+    "trace": "3d6cea2449f0f0e024fb7a6b3e08405a427fdf255a875ee1b22db31d1cf287bf"
+  },
+  "elapsed": 5.429423108696938,
+  "stage": "gate"
+}

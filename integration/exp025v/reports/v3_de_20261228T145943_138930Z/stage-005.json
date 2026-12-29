@@ -1,0 +1,29 @@
+{
+  "data": {
+    "arm": "sq_cutlass",
+    "case": "videomme-14",
+    "dispatch": {
+      "decode": 196,
+      "encode_decode": 112,
+      "encode_full": 14336,
+      "encode_tail": 112,
+      "full": 25088,
+      "tail": 196
+    },
+    "endpoints": {
+      "high": 0,
+      "low": 0,
+      "values": 0
+    },
+    "layer_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "layers": 0,
+    "logits": [
+      0.0,
+      0.0
+    ],
+    "projection_us": null,
+    "trace": "321b6eee414bd54faa0ea17d9b2c8b1612d9de28a4806ee4367bcac097a001c4"
+  },
+  "elapsed": 72.74055265635252,
+  "stage": "gate"
+}
