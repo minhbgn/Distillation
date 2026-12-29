@@ -1,6 +1,6 @@
 # EXP-025V · What does quantization add to visual token reduction?
 
-**28 December 2026 · Plan for the next session and supervisor discussion.** Only V0 and V3-A–C have returned results in this series. The three investigations below are pending. They take priority over the earlier recommendation to defer D–E and return immediately to 5% retention. The 2B student remains the research target.
+**29 December 2026 · Q3 is next.** [Q1 partial evidence](../integration/exp025v/review_projection_20261228.md) explains how dispatch costs can erase kernel gains. [Q2 verified](../integration/exp025v/review_de_20261229.md) with no qualifying deployment. E was skipped. Proceed to the [Q3 operator manual](../integration/exp025v/Q3.md#step-by-step-operator-manual) after review. The original Q1 and Q2 designs below are retained for context. The 2B student remains the research target.
 
 **Decision for the supervisor.** Should we include quantization in the token reduction study because it increases throughput, because it makes a useful workload fit in memory, or should we focus on token reduction alone? We need to distinguish a limitation of our implementation from a limitation of the workload before investing in training.
 
@@ -24,7 +24,7 @@ The CUTLASS prefill penalty was 33.18% across six short requests and 0.50% on th
 
 The [original screen](../integration/exp025v/reports/v3_abc_20261227T161140_111392Z/stage-001.json) timed the first layer's seven projections at 512 rows. The summary multiplies medians by 28. It reports 12.270 ms for BF16, 11.971 / 11.922 ms for pre-encoded CUTLASS and 18.257 / 18.252 ms with matched conversion. The pre-encoded ratios are **1.025× / 1.029×**. The [screen](../integration/exp025v/v3_backend.py) reverses the INT8 paths and [reuses one BF16 measurement](../integration/exp025v/v3_evidence.py). The [scaled call](../reproduction/LLMC/experiments/exp025v/cutlass_probe.py) includes argument checks, output allocation, dispatch and rescaling. These timings cannot isolate bare Tensor Core execution or establish a precise conversion cost by subtraction.
 
-**Next session, start here.** Inspect the saved distributions and existing launch evidence. If they cannot distinguish the following explanations, prepare one small, separate diagnostic in the parent repository. Budget up to 10 minutes on one A100 after review. Stop after explaining the gap or identifying the missing evidence. Avoid kernel tuning.
+**Original Q1 diagnostic plan, now closed.** Inspect the saved distributions and existing launch evidence. If they cannot distinguish the following explanations, prepare one small, separate diagnostic in the parent repository. Budget up to 10 minutes on one A100 after review. Stop after explaining the gap or identifying the missing evidence. Avoid kernel tuning.
 
 1. Reuse the V3 checkpoint, runtime, extension and first-layer input capture. At 512 rows measure K×N of 2048×1024, 2048×2048, 2048×6144 and 6144×2048, then the original seven-projection group. Check signed INT8 dispatch, reference outputs, layout, scales and BF16 writes before timing. Never require quantized outputs to equal BF16.
 2. Pair a fresh BF16 control with pre-encoded CUTLASS and conversion-inclusive CUTLASS in both orders. Use the [original timing method](../reproduction/GRACE/experiments/packed_w8_speed/diagnostics.py) of five warmups and seven CUDA-event samples of 20 calls. Retain raw samples, medians and spread. Show per-call measurements separately from layer-count extrapolations.
@@ -32,6 +32,8 @@ The [original screen](../integration/exp025v/reports/v3_abc_20261227T161140_1113
 4. If device kernels are faster but the group loses, quantify dispatch or allocation costs. If the device gap also stays small, identify affected shapes and test the width hypothesis in V4. Without counters, leave memory bandwidth, tile occupancy and epilogue costs as hypotheses. A conversion-inclusive loss cannot explain a pre-encoded loss.
 
 ## 2. Complete V3-D and resolve V3-E
+
+**29 December outcome.** [All 18 stages verified](../integration/exp025v/review_de_20261229.md). LightCompress saved 1.3104 GiB and achieved 1.00778× / 1.01799× BF16 despite slower decoder prefill. The reduction in BF16 vision and embedding time exceeded the total gain. No candidate met both speed thresholds in both orders. Preserve the rejection and leave accuracy unscored. No further Q2 runs recommended.
 
 The [second-run manual](../integration/exp025v/MANUAL.md#3-second-run--v3-d-and-optional-v3-e) and [worker](../integration/exp025v/v3_worker.py) already exist. Review the actual export path before preparing a launch. The first bundle passed verification and has **zero eligible RTN candidates**. Its negative speed result remains valid.
 
@@ -45,7 +47,7 @@ Start from the released **Qwen3-VL-2B BF16 SFT** checkpoint for BF16 and both PT
 | Custom SmoothQuant B8 on Triton and CUTLASS | Backend comparison with identical folded weights, activation conversion and arithmetic |
 | Adapted LightCompress SmoothQuant on CUTLASS | Combined effect of toolkit export and native vLLM activation conversion relative to custom B8 |
 
-**Fidelity checklist**
+**Original fidelity checklist** · See the [review](../integration/exp025v/review_de_20261229.md#evidence-and-limits) for recorded checks and private evidence limits.
 
 - [ ] Review the private sampling record, source identity and complete confirmation exclusions. Use 64 unique images followed by 64 unique videos, seed 42, prompts without answers. Check byte hashes against all 850 development questions and held-out media. Obtain permission for those reads even when scoring is disabled.
 - [ ] Collect the same 56 RMSNorm channel maxima from unpadded BF16 forwards for both exports. Use alpha 0.5. Verify Q/K/V and gate/up consumers, 56 folds, 196 packed projections, untouched components, finite scales and fold error. Check the short and long correctness probes before timing.
@@ -70,6 +72,8 @@ The [current launcher](../integration/exp025v/v3.py) runs D and E in one invocat
 
 ## 3. V4 · Does model size change the W8A8 benefit?
 
+**29 December recipe decision.** Use the verified LightCompress adaptation for both raw models. The [manual](../integration/exp025v/Q3.md) pins the exact D manifest and original model revisions. Q3 excludes vision from timing to measure decoder execution directly. No V4 measurements yet.
+
 [SmoothQuant §5.3](https://proceedings.mlr.press/v202/xiao23c/xiao23c.pdf#page=7) observed greater gains for larger OPT models in its PyTorch context test. [Qwen2.5 benchmarks](https://qwen.readthedocs.io/en/v2.5/benchmark/speed_benchmark.html) show that the trend depends on the inference stack. Neither establishes a size threshold for our model. Wider projections perform more arithmetic per converted activation. V4 tests whether that advantage survives complete decoder execution.
 
 | Original instruction-tuned checkpoint | Width | Blocks | Projections | BF16 control | W8A8 candidate |
@@ -77,7 +81,7 @@ The [current launcher](../integration/exp025v/v3.py) runs D and E in one invocat
 | [Qwen3-VL-2B-Instruct](../reproduction/GRACE/models/Qwen3-VL-2B-Instruct/config.json) | 2,048 | 28 | 196 | Fresh | Quantize this same 2B checkpoint |
 | [Qwen3-VL-8B-Instruct](../reproduction/GRACE/models/Qwen3-VL-8B-Instruct/config.json) | 4,096 | 36 | 252 | Fresh | Quantize this same 8B checkpoint |
 
-**Freeze one recipe for both sizes after D.** Prefer the validated LightCompress adaptation for direct continuity, even if it misses the V3 speed target. Recompute statistics and scales independently for each checkpoint using the same approved calibration examples. Expect 56 and 72 folds. If that export is infeasible, decide explicitly whether to use the original quick RTN/CUTLASS design for both sizes. Label that result as RTN only. Never compare 2B RTN against 8B SmoothQuant as a size test.
+**Keep the same recipe for both sizes.** Recompute statistics and scales independently for each checkpoint using the same approved calibration examples. Expect 56 and 72 folds. If that export is infeasible, decide explicitly whether to use the original quick RTN/CUTLASS design for both sizes. Label that result as RTN only. Never compare 2B RTN against 8B SmoothQuant as a size test.
 
 1. Have the operator verify both checkpoint inventories and revisions on the asset machine. Check shapes and numerical correctness for each size. Use a separate adapter and tests for 8B. Preserve V3's fixed 196-projection checks. Load one model at a time on the same A100. Stop on fallback, memory pressure, mismatched inputs or invalid outputs.
 2. Use identical deterministic token IDs valid for both models, seed 42, batch one, BF16 attention and KV, 512-position chunks and prompt lengths of 512, 2,048 and 8,192. Fix 32 decode steps with identical continuation IDs. Reset caches between requests. Exclude vision and I/O to isolate the decoder. Keep the 130k video outside this pilot because 8B BF16 fit is unverified.
@@ -101,10 +105,4 @@ Bring the three result tables, actual GPU-hours, failed checks, limits on attrib
 - **Capacity.** If only memory improves, identify a specific budget where saved memory enables a useful context length or concurrency level. Measure both formats under the same cap and latency constraint before claiming higher throughput.
 - **Neither.** Retain the negative finding and prioritize the planned 5% token reduction comparison. An 8B win alone gives no reason to replace the 2B student or start QAT.
 
-**First action next session.** Read [the active checklist](todo_plan.md), [V3 review](../integration/exp025v/review_abc_20261228.md) and [operator manual](../integration/exp025v/MANUAL.md). Check all three Git states and pins. Replay the existing bundle locally from the parent root.
-
-```bash
-python3 -B -m integration.exp025v.v3 verify integration/exp025v/reports/v3_abc_20261227T161140_111392Z
-```
-
-Expect 14 stages and `reject`. Start with step 1. Keep new diagnostic and V4 modules outside the [source-bound V3 file set](../integration/exp025v/v3_contract.py), including the `v3*.py` glob. Preserve historical replay. Before each manual run, review CPU checks, private inputs, exact code and package identities, time and memory limits, stop conditions and evidence return. Use fresh output directories, verify curated bundles locally and record actual outcomes in the [experiment journal](../experiments/log.md). The operator runs server commands. This planning note authorizes no GPU use, data access, synchronization, scoring or training.
+**Next action.** Review the [active checklist](todo_plan.md), [Q2 results](../integration/exp025v/review_de_20261229.md) and [Q3 operator steps](../integration/exp025v/Q3.md#step-by-step-operator-manual). Preserve the historical V3 sources and the returned bundles. Only the operator runs server commands after separate approval. Record actual outcomes in the [experiment journal](../experiments/log.md).
