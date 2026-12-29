@@ -710,3 +710,15 @@ Verified [nine returned stages](../reproduction/GRACE/reports/native_ptq/exp025_
 ### TASK-053 · 26 December addendum · Implement EXP-025V3 in two phases
 
 The [parent workflow](../integration/exp025v/MANUAL.md) compares identical RTN exports on Triton and CUTLASS before a separate calibrated comparison and conditional scoring. All 101 local CPU tests passed across the three repositories. Extension compatibility, V0 and Qwen GPU results remain open.
+
+<a id="task-054"></a>
+
+### TASK-054 · 29 December addendum · Review EXP-025V and prepare the r5 decision
+
+[Supervisor brief](exp025v_supervisor_results_20261229.pdf) · [Detailed review](exp025v_supervisor_results_20261229.md). Recovered partial Q1 evidence and verified the Q2 and Q3 bundles. Calibrated 2B video missed the speed threshold. Only 8B long prefill beat BF16 in Q3. Adding 32 cached forwards erased that gain. Reconstructed historical retention counts for three selectors on 850 questions. Recommend a matched 2B W8A16 retention study after protocol and budget review.
+
+[Follow-up review](exp025v_followup_20261229.md) checked timing boundaries, LLMC+ Figure 3 and published Qwen3-VL speedups. The 8B short-answer crossover remains an estimate.
+
+### TASK-055 · 29 December · Design the quantized inference follow-up
+
+[EXP-026–028](exp026_028_quantized_inference.md) cover input-to-answer timing, longer answers and a full inference engine. Compared historical video and decoder measurements and prepared a [short supervisor update](exp025v_supervisor_update.md). Design only.

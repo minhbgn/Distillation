@@ -63,6 +63,9 @@
 | 27 | [Rethinking Small VLM Quantization](https://arxiv.org/abs/2607.08029) | arXiv 2026 | Dec 28, 2026 | §4.3 and Appendix F | Background | Qwen3-VL-2B INT4 decode time varied across BitsAndBytes and AWQ on Jetson. Different hardware and workload from A100 video prefill. |
 | 28 | [MARLIN](https://arxiv.org/pdf/2408.11743#page=9) | arXiv 2024 | Dec 28, 2026 | Figures 1, 10–11 and kernel evaluation | Background | INT4 weight-only layers approach the 3.87× bandwidth limit for favorable shapes at low batch sizes. The advantage falls as the same weights serve more rows. |
 | 29 | [QServe](https://arxiv.org/pdf/2405.04532#page=3) | arXiv 2024 | Dec 28, 2026 | §3.1 and kernel fusion | Background | Models compute and bandwidth limits separately. Fuses activation conversion into preceding normalization and activation kernels. Its W4A8KV4 deployment differs from the V3 W8A8 projections. |
+| 30 | [Gamer](https://arxiv.org/abs/2611.18397) | arXiv 2026 | Dec 29, 2026 | §5, Appendix C, Figure 19 and repository | Background | Qwen3-VL-8B INT8 W8A8 client speedup on A800 changes from 1.191× at TP1 to 0.944× at TP4. [EXP-025V review](../plans/exp025v_followup_20261229.md) distinguishes streaming from independent video requests. |
+| 31 | [SPHQuant](https://arxiv.org/abs/2609.24875) | arXiv 2026 | Dec 29, 2026 | Table 3 and repository | Background | Qwen3-VL-8B-Instruct W2A16 achieved 3.06× BF16 decoding throughput on RTX A6000 with specialized kernels. No W8A8 prefill comparison. |
+| 32 | [ProQuant](https://arxiv.org/abs/2611.08216) | arXiv 2026 | Dec 29, 2026 | Appendix E.2 and E.4 | Background | Qwen3-VL-2B W8A8 prefill stayed near parity while decode reached 2× in a custom accelerator study combining measured chip behavior with simulated DRAM. |
 
 ---
 

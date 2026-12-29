@@ -1,6 +1,6 @@
 # EXP-025V · What does quantization add to visual token reduction?
 
-**29 December 2026 · Q3 is next.** [Q1 partial evidence](../integration/exp025v/review_projection_20261228.md) explains how dispatch costs can erase kernel gains. [Q2 verified](../integration/exp025v/review_de_20261229.md) with no qualifying deployment. E was skipped. Proceed to the [Q3 operator manual](../integration/exp025v/Q3.md#step-by-step-operator-manual) after review. The original Q1 and Q2 designs below are retained for context. The 2B student remains the research target.
+**29 December 2026 · Review complete.** [Supervisor brief](exp025v_supervisor_results_20261229.pdf) · [Final analysis and proposed r5 comparison](exp025v_supervisor_results_20261229.md). Q1 remains partial. Q2 rejected W8A8 for deployment. Q3 found better relative prefill performance on 8B, with only the longest 8B prefill beating BF16. The 2B student remains the research target. The original design follows.
 
 **Decision for the supervisor.** Should we include quantization in the token reduction study because it increases throughput, because it makes a useful workload fit in memory, or should we focus on token reduction alone? We need to distinguish a limitation of our implementation from a limitation of the workload before investing in training.
 
