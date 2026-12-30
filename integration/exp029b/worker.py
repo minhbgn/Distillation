@@ -1,45 +1,65 @@
-"""Dense B+C2+D generation using the Q2 timer and the EXP-029 private answer journal."""
+"""Full and r10 B+C2+D generation using the Q2 timer and the EXP-029 private answer journal."""
 import os
+from contextlib import nullcontext
 from threading import Event
 from time import monotonic, process_time
 
-from integration.exp029.adapter import dispatch, stop_reason
-from integration.exp029.contract import (CASES, GRACE, METHOD, PROBES, RATIO, SUITES, population,
+from integration.exp029.adapter import dispatch, stop_reason, query_dispatch
+from integration.exp029.contract import (CASES, GRACE, METHOD, PROBES, RATIO as OLD_RATIO, SUITES, population,
                                          digest, lc, p, require)
 from integration.exp029.worker import binding, install
 from integration.exp029.run import publish
-from evaluation.protocols import video_pipeline, video_trial, video_trial_inputs as cpu_inputs
+from evaluation.protocols import postquant_videos, video_pipeline, video_trial, video_trial_inputs as cpu_inputs
 from evaluation.protocols.video_trial_inputs import ordered, tensor_receipt
 from experiments.video_inference_optimization import adaptive
-from .protocol import history, inputs as r5_inputs, private_record
+from .protocol import history, inputs as r5_inputs, private_record, R10, RATIO
 
 
-def generate(model, inputs, policy, execution, limit, fixed):
-    from evaluation.protocols.video_trial_runtime import generate as dense
-    return dense(model, inputs, 'baseline', policy['feature_reduction'], execution,
-                 cap=fixed or 256, fixed=fixed is not None, limit=limit)
+def method(arm):
+    return METHOD if arm in R10 else 'baseline'
 
 
-def measured(worker, arm, inputs, policy, execution, limit, name, fixed):
+def generate(model, inputs, policy, execution, limit, fixed, arm):
+    from evaluation.protocols.video_trial_runtime import generate as execute
+    return execute(model, inputs, method(arm), policy['feature_reduction'], execution,
+                   cap=fixed or 256, fixed=fixed is not None, limit=limit)
+
+
+def measured(worker, arm, inputs, policy, execution, limit, name, fixed, queries=None):
     model, audit = worker[:2]
+    label = arm
+    arm = R10.get(label, label)
+    if label in R10:
+        require(queries is not None, 'Missing selector instrumentation')
+        queries.clear()
     if arm == 'B':
         audit.clear()
     before = {k: audit[k] for k in ('fused_calls', 'optimized_calls')} if arm == 'C' else {}
-    ids, trace = generate(model, inputs, policy, execution, limit, fixed)
+    ids, trace = generate(model, inputs, policy, execution, limit, fixed, label)
     counts = dict(audit) if arm == 'B' else {k: audit[k]-v for k, v in before.items()}
     if arm == 'B':
         from experiments.packed_w8_speed.backend import projections
         require(all(m.inputs.index == 0 for m in projections(model)), 'Incomplete W8A8 conversion group')
-    n, text = trace['input_visual_tokens'], trace['input_text_tokens']
     case = population()[name]
-    require((n, text) == (case['original_input_visual_tokens'], case['input_text_tokens'])
-            and trace['decoder_layer_visual_tokens'] == [n]*28 and not trace.get('selection_calls'),
-            'Full visual context required')
-    calls = dispatch(arm, [n+text]*28, 0, ids.numel(), ([], counts))
+    n, text = case['original_input_visual_tokens'], case['input_text_tokens']
+    layers = trace['decoder_layer_visual_tokens']
+    extra = {}
+    if label in R10:
+        postquant_videos.validate_generation(METHOD, trace, n, text, ids.numel(), case['groups'], retention=RATIO)
+        events = trace['selection_events']
+        raters = len(events[0]['rater_original_positions'])
+        extra = dict(raters=raters, ranks=[e['priority_rank'] for e in events],
+                     retained=[e['output_visual_tokens'] for e in events],
+                     lineage=digest([trace['selected_positions'], events]), selector=trace['selector_seconds'])
+        calls = dispatch(arm, [v+text for v in layers], raters, ids.numel(), (queries, counts))
+    else:
+        require((trace['input_visual_tokens'], trace['input_text_tokens']) == (n, text)
+                and layers == [n]*28 and not trace.get('selection_calls'), 'Full visual context required')
+        calls = dispatch(arm, [n+text]*28, 0, ids.numel(), ([], counts))
     row = dict(visual=n, text=text, calls=calls, cache=digest(trace['cache_lengths_by_step']),
                kv_bytes=trace['final_kv_bytes'], model=trace['model_seconds'],
                vision=trace['vision_and_embedding_seconds'], staging=trace['staging_seconds_before_decoder'],
-               prefill=trace['prefill_seconds'], decode=trace['decode_seconds'])
+               prefill=trace['prefill_seconds'], decode=trace['decode_seconds'], **extra)
     return ids, row
 
 
@@ -51,30 +71,48 @@ def gate(worker, arm, spec, policy, execution, name, inputs):
     limit = spec['device']['limit']
     torch.cuda.reset_peak_memory_stats()
     mode = 'oracle' if name == PROBES[0] else 'independent'
-    with binding(model, audit, arm, spec, mode), capture_logits(model) as ref:
-        expected, trace = generate(model, inputs, policy, execution, limit, 2)
-    with binding(model, audit, arm, spec), capture_logits(model) as actual:
-        ids, row = measured(worker, arm, inputs, policy, execution, limit, name, 2)
+    backend = R10.get(arm, arm)
+    with binding(model, audit, backend, spec, mode), capture_logits(model) as ref:
+        expected, trace = generate(model, inputs, policy, execution, limit, 2, arm)
+    selector = query_dispatch(model, backend) if arm in R10 else nullcontext()
+    with binding(model, audit, backend, spec), selector as queries, capture_logits(model) as actual:
+        ids, row = measured(worker, arm, inputs, policy, execution, limit, name, 2, queries)
+    detail = {}
+    if arm in R10:
+        require(row['lineage'] == digest([trace['selected_positions'], trace['selection_events']]),
+                'r10 parity failure')
+        detail = {k: row[k] for k in ('raters', 'ranks', 'retained', 'lineage', 'kv_bytes')}
     require(torch.equal(ids, expected) and len(ref) == len(actual) == 2
-            and row['cache'] == digest(trace['cache_lengths_by_step']), 'Dense parity failure')
+            and row['cache'] == digest(trace['cache_lengths_by_step']), 'Deployment parity failure')
     for x, y in zip(ref, actual, strict=True):
         torch.testing.assert_close(x, y, rtol=0., atol=0.)
     peak = torch.cuda.max_memory_allocated()
     require(0 < peak <= limit, 'Gate memory exceeded')
     return dict(case=name, peak=peak, errors=[(x.float()-y.float()).abs().max().item()
-                for x, y in zip(ref, actual, strict=True)], calls=row['calls'], cache=row['cache'])
+                for x, y in zip(ref, actual, strict=True)], calls=row['calls'], cache=row['cache'], **detail)
 
 
-def input_digest(name, receipt):
+def input_digest(name, receipt, arm='A'):
     # Only normalize the two policy fields in a copy for comparison to the r5 hashes.
     a = receipt['_video_adaptation']
-    require((a['requested_method'], a['requested_retention']) == ('baseline', 1.), 'Non-dense input')
-    old = dict(receipt, _video_adaptation=dict(a, requested_method=METHOD, requested_retention=RATIO))
+    require((a['requested_method'], a['requested_retention']) == (method(arm), RATIO if arm in R10 else 1.),
+            'Input retention drift')
+    old = dict(receipt, _video_adaptation=dict(a, requested_method=METHOD, requested_retention=OLD_RATIO))
     require(digest(old) == r5_inputs()[name], 'Processor tensor drift vs scored r5')
-    return digest(receipt)
+    return digest(dict(receipt, _video_adaptation=dict(a, requested_method='baseline', requested_retention=1.)))
 
 
-def window(worker, arm, prepare, names, fixed, policy, execution, limit, barrier):
+def normalized_witness(meta, receipt, arm):
+    a = meta['adaptation']
+    require((a['requested_method'], a['requested_retention']) == (method(arm), RATIO if arm in R10 else 1.)
+            and receipt['sampling'] == p.digest(meta)
+            and receipt['tensors']['_video_adaptation'] == p.digest(a), 'Wrong processor policy')
+    original = dict(a, requested_method='baseline', requested_retention=1.)
+    return p.digest(dict(receipt, sampling=p.digest(dict(meta, adaptation=original)),
+                         tensors=dict(receipt['tensors'], _video_adaptation=p.digest(original))))
+
+
+def window(worker, arm, prepare, names, fixed, policy, execution, limit, barrier, queries=None):
     import torch
     model, _, processor, _ = worker
     rows, first, pending, predictions = [], [], [], []
@@ -90,7 +128,7 @@ def window(worker, arm, prepare, names, fixed, policy, execution, limit, barrier
         nonlocal start
         inputs, cpu, _ = value
         pending.append(inputs)
-        ids, row = measured(worker, arm, inputs.to('cuda:0'), policy, execution, limit, name, fixed)
+        ids, row = measured(worker, arm, inputs.to('cuda:0'), policy, execution, limit, name, fixed, queries)
         tokens = ids[0].tolist()
         raw = processor.tokenizer.decode(ids[0], skip_special_tokens=True)
         end = monotonic()
@@ -120,7 +158,7 @@ def window(worker, arm, prepare, names, fixed, policy, execution, limit, barrier
     # Hold bounded CPU inputs until the suite clock stops. Never charge hashing to throughput.
     for row, inputs in zip(rows, pending, strict=True):
         receipt = {k: tensor_receipt(v) if torch.is_tensor(v) else v for k, v in inputs.items()}
-        row['input'] = input_digest(row['case'], receipt)
+        row['input'] = input_digest(row['case'], receipt, arm)
     return dict(start=begin, seconds=seconds, cpu_seconds=cpu_seconds, fixed=fixed, rows=rows), predictions
 
 
@@ -147,7 +185,7 @@ def measure(root, args, spec, gpu, arm, uuid, barrier, deadline, number, offset)
     pipeline = video_pipeline.restore(spec['pipeline'])
     cpu, execution, ahead = adaptive.split(pipeline.execution)
     require(ahead and execution.features_device and execution.chunk == 512, 'Pipeline drift')
-    # Q2 preflight authenticates the assets. All requests explicitly use the baseline route.
+    # Q2 preflight authenticates the assets before selecting the deployment.
     from evaluation.protocols.postquant_video_worker import resolved_rows, rendered_rows
     frozen, _ = setup()
     samples = {s: frozen['video_preflight'][s]['sample_identity'] for s in SUITES}
@@ -170,14 +208,18 @@ def measure(root, args, spec, gpu, arm, uuid, barrier, deadline, number, offset)
     require(identities == device['identities'] and frozen['environment']['packages'] == device['packages'],
             'Q2 control or package drift')
     policy = frozen['policy']
+    backend = R10.get(arm, arm)
+    if arm in R10:
+        require(dict(policy['feature_reduction'][METHOD], method=METHOD, retention=RATIO)
+                == spec['methods']['r10'], 'Selector drift')
     study = Study(root, frozen, requests, limit)
     start = monotonic()
-    study.load('fast' if arm == 'C' else 'bf16')
+    study.load('fast' if backend == 'C' else 'bf16')
     model, audit, proc, producer = study.worker
     require(model.generation_config.eos_token_id == spec['eos'], 'Wrong EOS')
-    if arm == 'B':
+    if backend == 'B':
         audit = install(model, args.packs)
-    if arm == 'C':
+    if backend == 'C':
         require(audit['integer_storage'] == 'int8' and audit['activation_dtype'] == 'BF16 only'
                 and audit['exact_export_reconstruction'] and audit['converted_modules'] == 196,
                 'Expected learned packed W8A16')
@@ -187,9 +229,9 @@ def measure(root, args, spec, gpu, arm, uuid, barrier, deadline, number, offset)
 
     def prepare(i, name, stop, witness=False):
         batch, meta, times, receipt = cpu_inputs.prepare(
-            producer, requests[name], policy, 'baseline', cpu, stop, witness=witness)
+            producer, requests[name], policy, method(arm), cpu, stop, witness=witness)
         video_trial.check_case(population()[name], meta)
-        identity = p.digest(receipt) if witness else None
+        identity = normalized_witness(meta, receipt, arm) if witness else None
         require(not witness or identity == spec['inputs'][name], 'Q2 input witness mismatch')
         return batch, times['total'], identity
 
@@ -201,9 +243,10 @@ def measure(root, args, spec, gpu, arm, uuid, barrier, deadline, number, offset)
             checks.append(gate(worker, arm, spec, policy, execution, name, inputs.to('cuda:0')))
         del inputs
     windows = spec['windows'][spec['half_by_gpu'][gpu]]
-    with binding(model, audit, arm, spec):
+    selector = query_dispatch(model, backend) if arm in R10 else nullcontext()
+    with binding(model, audit, backend, spec), selector as queries:
         def run(names, fixed, sync):
-            return window(worker, arm, prepare, names, fixed, policy, execution, limit, sync)
+            return window(worker, arm, prepare, names, fixed, policy, execution, limit, sync, queries)
         warm, _ = run([PROBES[0]], 2, None)
         remaining = sum(len(names) for names, _ in windows[offset:])
         if remaining*warm['seconds'] >= deadline-monotonic():

@@ -13,22 +13,25 @@ from integration.exp029.contract import digest, lc, population, GPUS, SUITES
 from integration.exp029.scored import test_scored, protocol as scored
 
 
-def fixture():
+def fixture(joint=False):
     state = test_exp029.fixture()
     spec = state['spec']
     spec.update(seconds_per_gpu=86400, sources={}, inputs=state['attempts'][0]['headers'][0]['inputs'])
     spec.update(rounds=list(protocol.ROUNDS), score_sets=list(protocol.ARMS), half_by_gpu={'2': 0, '4': 1})
+    if joint:
+        spec.update(with_r10=True, rounds=list(protocol.ALL_ROUNDS), score_sets=list(protocol.ALL_ARMS),
+                    budget_seconds=86400)
     state['reviewed'] = digest(spec)
     templates = state.pop('attempts')
     state['attempts'] = []
-    for i, arms in enumerate(protocol.ROUNDS):
+    for i, arms in enumerate(spec['rounds']):
         streams = [templates[0], templates[3]]
         headers = [dict(src['headers'][j], arm=arms[j]) for j, src in enumerate(streams)]
         pairs = []
         for left, right in zip(streams[0]['pairs'], streams[1]['pairs'], strict=True):
             pair = [dict(win, rows=[dict(r) for r in win['rows']]) for win in (left[0], right[1])]
             for j, win in enumerate(pair):
-                win['seconds'] /= dict(A=1., B=1.03, C=.99)[arms[j]]
+                win['seconds'] /= dict(A=1., B=1.03, C=.99, D=2., E=2.02, F=1.99)[arms[j]]
             pairs.append(pair)
         state['attempts'].append(dict(templates[0], round=i, headers=headers, pairs=pairs))
     for a in state['attempts']:
@@ -37,14 +40,23 @@ def fixture():
             arm = h['arm']
             for gate in h['checks']:
                 del gate['lineage']
-                ref = analysis.dense(gate['case'], 2, arm)
+                if arm in protocol.R10:
+                    ref = analysis.pruned(gate['case'], 2, arm, 3, [1]*3)
+                    gate.update(raters=3, ranks=[1]*3, retained=ref['retained'], kv_bytes=ref['kv_bytes'],
+                                lineage=digest(arm))
+                else:
+                    ref = analysis.dense(gate['case'], 2, arm)
                 gate.update(errors=[0., 0.], calls=ref['calls'], cache=ref['cache'])
             for pair in a['pairs']:
                 for r in pair[j]['rows']:
                     for k in ('raters', 'layers', 'selector', 'stages', 'visual_token_layers', 'lineage', 'kv'):
                         del r[k]
-                    r.update(analysis.dense(r['case'], r['steps'], arm))
-                    r['model'] = .23 if arm == 'A' else .25
+                    if arm in protocol.R10:
+                        r.update(analysis.pruned(r['case'], r['steps'], arm, 3, [1]*3))
+                        r.update(raters=3, ranks=[1]*3, selector=.01, lineage=digest(arm), prefill=.04, model=.17)
+                    else:
+                        r.update(analysis.dense(r['case'], r['steps'], arm))
+                        r['model'] = .23 if arm == 'A' else .25
     return state
 
 
@@ -141,7 +153,7 @@ class Test029B(unittest.TestCase):
         with self.assertRaises(ValueError):
             analysis.replay(state, spec)
 
-    def test_cpu_score_replays_fifteen_cells(self):
+    def test_cpu_score_replays_thirty_cells(self):
         import sys
         from types import ModuleType
         from evaluation.protocols import postquant_video_worker as w
@@ -152,13 +164,13 @@ class Test029B(unittest.TestCase):
         modules['lmms_eval.tasks'].TaskManager = SimpleNamespace
         modules['lmms_eval'].evaluator = modules['lmms_eval.evaluator']
         identities = {s: digest(s) for s in SUITES}
-        answers = {label: {name: dict(raw=label+'-'+name) for name in population()} for label in scoring.ARMS}
+        answers = {label: {name: dict(raw=label+'-'+name) for name in population()} for label in protocol.ALL_ARMS}
         seen = []
 
         def evaluate(model, tasks, **kwargs):
             suite, = tasks
             names = scoring.ordered_cases(suite)
-            label = list(scoring.ARMS)[len(seen) % 3]
+            label = list(protocol.ALL_ARMS)[len(seen) % 6]
             reqs = [SimpleNamespace(args=(name, None, None, i, None, None)) for i, name in enumerate(names)]
             self.assertEqual(model.generate_until(reqs), [label+'-'+key for key in names])
             seen.append((label, suite))
@@ -184,11 +196,13 @@ class Test029B(unittest.TestCase):
                 patch.object(scoring.p, 'digest', side_effect=lambda name: population()[name]['prompt_sha256']), \
                 patch.object(scoring, 'load_videommmu_scorers', return_value={}), \
                 contextlib.redirect_stdout(io.StringIO()):
-            spec = dict(harness='pinned', device=dict(packages={}), cap=256)
+            spec = dict(harness='pinned', device=dict(packages={}), cap=256, score_sets=list(protocol.ALL_ARMS))
             result = scoring.score(Path(temp), spec, answers, identities)
-            self.assertEqual(len(set(seen)), 15)
+            self.assertEqual(len(set(seen)), 30)
+            self.assertEqual(scoring.score(Path(temp), spec, answers, identities), result)
+            self.assertEqual(len(seen), 30)
             self.assertEqual(sum(sum(c['correct'].values()) for arm in result.values()
-                                 for c in arm.values()), 2550)
+                                 for c in arm.values()), 5100)
 
     def test_three_pass_schedule(self):
         state = fixture()
@@ -210,13 +224,23 @@ class Test029B(unittest.TestCase):
             analysis.replay(state, spec)
 
     def test_interruption_and_scoring_retry(self):
-        state = fixture()
+        self.retry(False)
+
+    def test_joint_interruption_and_scoring_retry(self):
+        self.retry(True)
+
+    def retry(self, joint):
+        state = fixture(joint)
         spec = state['spec']
-        a = state['attempts'][0]
-        state['attempts'][:1] = [dict(a, pairs=a['pairs'][:2], outcome='interrupt', status=[-15, -15]),
-                                 dict(a, pairs=a['pairs'][2:], offset=2)]
+        stage = 3 if joint else 0
+        a = state['attempts'][stage]
+        state['attempts'][stage:stage+1] = [
+            dict(a, pairs=a['pairs'][:2], outcome='interrupt', status=[-15, -15]),
+            dict(a, pairs=a['pairs'][2:], offset=2)]
         fake = test_scored.cells()
         cells = dict(A=fake['A_B'], B=fake['B'], C=fake['C'])
+        if joint:
+            cells.update({key: cells[arm] for key, arm in protocol.R10.items()})
         identities = {s: v['sample'] for s,v in protocol.history()['scores']['B'].items()}
         for suites in cells.values():
             for s in SUITES:
@@ -239,7 +263,7 @@ class Test029B(unittest.TestCase):
                 run.checkpoint(root, seq, attempt)
             restored = run.completed(root, spec)
             answers, _ = protocol.collect(root, restored, complete=True)
-            self.assertEqual(sum(map(len, answers.values())), 2550)
+            self.assertEqual(sum(map(len, answers.values())), 5100 if joint else 2550)
             self.assertEqual(answers.keys(), cells.keys())
             with patch.object(run, 'checkouts', return_value=state['commits']), \
                     patch.object(run, 'worker', side_effect=AssertionError), \
@@ -250,8 +274,11 @@ class Test029B(unittest.TestCase):
                 self.assertFalse(dest.exists())
                 run.finalize(root, dest, restored, spec)
             text = report.verify(dest, spec)
-            expected = (
-                '0.9200×', '1.03000×', '0.99000×', '418/850', '417/850')
+            if joint:
+                self.assertIn('All 6 rounds completed', text)
+                self.assertIn('LightCompress W8A8 r10', text)
+                self.assertIn('1.3529×', text)
+            expected = ('0.9200×', '1.03000×', '0.99000×', '418/850', '417/850')
             for word in ('850/850', '0/850', *expected):
                 self.assertIn(word, text)
             self.assertNotIn(b'PRIVATE_SYNTHETIC', (dest/'result.json').read_bytes())

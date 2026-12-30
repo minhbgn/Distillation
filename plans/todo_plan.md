@@ -3,6 +3,12 @@
 **Created:** 2026-08-14 (Week 1)
 **Last updated:** 2026-12-30 (Asia/Singapore)
 
+**30 December · EXP-029B + C combined evaluation.** [Launch and validation](../integration/exp029b/README.md). This supersedes the standalone launch below for the six-way comparison. Keep the completed EXP-029 r5 evidence separate.
+
+- [x] Prepare a single resumable 24-hour run covering BF16, optimized QAT W8A16 and retained LightCompress SmoothQuant W8A8 at full context and adaptive r10. Report model speed and accuracy differences against fresh BF16 and the pruning effect within each precision. Local checks passed for 46 CPU tests, both previews and both synthetic reports.
+- [ ] Review and synchronize after approval. Keep B+C2+D fixed across all six passes. If a new video scheduler is intended for these measurements, review the EXP-030 CPU pilot and validate any change before launching. Avoid running the pilot concurrently.
+- [ ] After resource and data approval, run the combined launcher once on GPUs 2 and 4. Verify 5,100 natural predictions, 30 score cells and the returned numeric bundle. Review length changes, actual retention, accuracy loss and speed before drawing conclusions about quantization.
+
 **30 December · EXP-029B revised to three unpruned evaluations.** [Launch and validation](../integration/exp029b/README.md). One fresh BF16 SFT pass supplies both comparisons. The historical model checkpoint is unchanged but video execution changed.
 
 - [x] Prepare one pass each for BF16, optimized QAT W8A16 and LightCompress W8A8. Each GPU handles the same 425 questions across models. Measure continuous model time and wall time, then score the 2,550 natural answers. Local preview, 32 CPU tests and synthetic bundle verification passed.

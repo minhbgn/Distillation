@@ -1,4 +1,5 @@
-"""EXP-029B unpruned paired run. Version the r5 supervisor without modifying pinned sources."""
+"""EXP-029B full retention, optionally followed by EXP-029C r10 in the same journal."""
+from contextlib import contextmanager
 import argparse
 import errno
 import fcntl
@@ -11,7 +12,7 @@ import time
 from integration.exp029.run import assets, checkpoint, checkouts, guards, publish, runner
 from integration.exp029.contract import GPUS, schedule, digest, lc, p, require
 from integration.exp029.scored.protocol import c
-from .protocol import HERE, ROUNDS, sources, plan, collect
+from .protocol import HERE, sources, plan, collect
 from .worker import worker
 from . import analysis, report, scoring
 
@@ -23,14 +24,15 @@ def budget(elapsed, minutes, spec):
 
 
 def supervise(folder, args, spec, allocation, index, offset, deadline, info, target=worker, prior=None):
-    require(0 <= index < len(ROUNDS), 'Unexpected launch outside the selected rounds')
+    rounds = spec['rounds']
+    require(0 <= index < len(rounds), 'Unexpected launch outside the selected rounds')
     devices, cpus, stopped = allocation
     ctx = multiprocessing.get_context('spawn')
     barrier = ctx.Barrier(2)
     procs = []
     previous = signal.signal(signal.SIGALRM, guards.expired)
     try:
-        for gpu, arm in zip(GPUS, ROUNDS[index], strict=True):
+        for gpu, arm in zip(GPUS, rounds[index], strict=True):
             guards.check_stop(stopped, deadline)
             require(guards.device(gpu, runner.ensure_gpu_idle(gpu)) == devices[gpu], 'GPU changed')
             path = folder/gpu
@@ -82,7 +84,7 @@ def supervise(folder, args, spec, allocation, index, offset, deadline, info, tar
                     publish(folder/f'accepted-{pos:03}.json', dict(pair=digest(pair),
                             host=info['host'], device=info['device'], samples=info['samples']))
                 info['pairs'].append(pair)
-                print(f'Round {index+1}/{len(ROUNDS)} window {pos+1}/{len(schedule(0))} '
+                print(f'Round {index+1}/{len(rounds)} window {pos+1}/{len(schedule(0))} '
                       f"GPU 2 / 4 seconds {pair[0]['seconds']:.2f} / {pair[1]['seconds']:.2f}", flush=True)
             if not alive:
                 require(offset+len(info['pairs']) == len(schedule(0)), 'Missing worker output')
@@ -117,7 +119,7 @@ def restore(root, metadata):
         _, index, offset, _ = analysis.replay(state, metadata['spec'], complete=False)
         recovered = dict(round=index, offset=offset, outcome='interrupt', status=[None, None],
                          pairs=[], headers=[], host=[0, 0], device=[0, 0], samples=[0, 0], elapsed=.001)
-        require(index < len(ROUNDS), 'Unexpected launch after completion')
+        require(index < len(metadata['spec']['rounds']), 'Unexpected launch after completion')
         if (folder/'begin.json').exists():
             start = lc.read(folder/'begin.json')
             # Count downtime conservatively up to the reserved session allowance.
@@ -148,7 +150,7 @@ def run_round(root, args, state, allocation, index, offset, deadline):
     publish(folder/'begin.json', dict(allowed=deadline-started, wall=time.time()))
     info = dict(round=index, offset=offset, outcome='failure', pairs=[], headers=[],
                 host=[0, 0], device=[0, 0], samples=[0, 0], status=[None, None])
-    print('Private launch', folder, 'deployments', ROUNDS[index], 'first window', offset+1, flush=True)
+    print('Private launch', folder, 'deployments', state['spec']['rounds'][index], 'first window', offset+1, flush=True)
     try:
         prior = {r['case']: r['input'] for previous in state['attempts'] for pair in previous['pairs']
                  for w in pair for r in w['rows']}
@@ -170,7 +172,55 @@ def run_round(root, args, state, allocation, index, offset, deadline):
         state['attempts'].append(info)
 
 
-def run(args, spec, root):
+@contextmanager
+def session(root, spec):
+    """A shared active-time ceiling covers preparation, inference, retries, scoring and publication."""
+    if not spec.get('with_r10'):
+        yield None
+        return
+    limit = spec['budget_seconds']
+    used = 0.
+    starts = sorted(root.glob('session-*.begin'))
+    if not starts:
+        require(not (root/'run.json').exists(), 'Missing original time ledger')
+    for i, begin in enumerate(starts):
+        require(begin.name == f'session-{i:04}.begin' and not begin.is_symlink(), 'Session ledger gap')
+        record = lc.read(begin)
+        require(record['plan'] == digest(spec), 'Changed session plan')
+        end = begin.with_suffix('.end')
+        if not end.exists():
+            # A hard kill lost the final elapsed receipt. Count downtime conservatively.
+            spent = time.time()-record['wall']
+            require(spent > 0, 'Invalid interrupted session clock')
+            publish(end, dict(start=digest(record), elapsed=spent))
+        receipt = lc.read(end)
+        require(receipt['start'] == digest(record) and analysis.number(receipt['elapsed']),
+                'Invalid session receipt')
+        used += receipt['elapsed']
+    remaining = limit-used
+    require(remaining > 15, 'Cumulative time ceiling reached. Preserve the journal.')
+    start = time.monotonic()
+    begin = root/f'session-{len(starts):04}.begin'
+    record = dict(plan=digest(spec), wall=time.time(), remaining=remaining)
+    publish(begin, record)
+    def stop(*_):
+        raise InterruptedError('Operator stop requested')
+
+    previous = signal.signal(signal.SIGALRM, guards.expired)
+    handlers = {sig: signal.signal(sig, stop) for sig in (signal.SIGTERM, signal.SIGHUP)}
+    try:
+        print(f'Combined budget remaining {remaining/3600:.3f} h', flush=True)
+        signal.setitimer(signal.ITIMER_REAL, remaining-5)
+        yield start+remaining
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+        publish(begin.with_suffix('.end'), dict(start=digest(record), elapsed=time.monotonic()-start))
+        for sig, handler in handlers.items():
+            signal.signal(sig, handler)
+
+
+def run(args, spec, root, ceiling=None):
     require(args.allow_video and args.digest == digest(spec)
             and os.getenv('TRITON_INTERPRET', '0') == os.getenv('CUDA_LAUNCH_BLOCKING', '0') == '0',
             'Check digest, approval and execution environment')
@@ -184,14 +234,18 @@ def run(args, spec, root):
         state = restore(root, metadata)
         _, index, offset, elapsed = analysis.replay(state, spec, complete=False)
         deadline = time.monotonic()+budget(elapsed, args.minutes, spec)
+        if ceiling is not None:
+            deadline = min(deadline, ceiling-5)
         collect(root, state, complete=False)
-        while index < len(ROUNDS):
+        while index < len(spec['rounds']):
             # Reserve time for cancellation before either ceiling.
             guards.check_stop(stopped, deadline-10)
             guards.admission(48)
             guards.check_stop(stopped, deadline-10)
             require(sources() == spec['sources'], 'Runner changed')
             run_round(root, args, state, allocation, index, offset, deadline-10)
+            if ceiling is not None:
+                signal.setitimer(signal.ITIMER_REAL, max(.001, ceiling-5-time.monotonic()))
             _, index, offset, elapsed = analysis.replay(state, spec, complete=False)
     assets(args.binary, args.packs, spec)
     require(checkouts(spec) == commits and sources() == spec['sources'], 'Source changed during execution')
@@ -230,6 +284,7 @@ def main():
     commands = cli.add_subparsers(dest='action', required=True)
     options = argparse.ArgumentParser(add_help=False)
     options.add_argument('--hours', type=int, required=True)
+    options.add_argument('--with-r10', action='store_true', help='Run EXP-029B and C under one cumulative limit')
     commands.add_parser('preview', parents=[options])
     commands.add_parser('verify').add_argument('folder', type=Path)
     for action in ('plan', 'run', 'score'):
@@ -247,18 +302,20 @@ def main():
     if args.action == 'verify':
         print(report.verify(args.folder))
         return
-    spec = plan(args.hours)
-    if args.action in ('plan', 'run'):
+    spec = plan(args.hours, args.with_r10)
+    if args.action == 'plan':
         assets(args.binary, args.packs, spec)
-    mode = 'one pass each for BF16, W8A16 and W8A8'
-    print(f"EXP-029B unpruned, {mode}, GPUs 2 and 4, {850*len(spec['score_sets']):,} natural answers, "
-          f"{4*len(spec['rounds'])} fixed probes excluded, {args.hours} h/GPU")
+    mode = 'EXP-029B+C full and r10' if args.with_r10 else 'EXP-029B unpruned'
+    budget_label = 'h combined' if args.with_r10 else 'h/GPU'
+    print(f"{mode}, BF16, W8A16 and W8A8, GPUs 2 and 4, {850*len(spec['score_sets']):,} natural answers, "
+          f"{4*len(spec['rounds'])} fixed probes excluded, {args.hours} {budget_label}")
     print('Plan digest', digest(spec), flush=True)
     if args.action in ('plan', 'preview'):
         return
     require(args.digest == digest(spec), 'Review the scored plan digest')
     name = p.audit.component(args.name)
-    require(name.startswith('exp029b_three_'), 'Use a new exp029b_three_ run name')
+    prefix = 'exp029bc_' if args.with_r10 else 'exp029b_three_'
+    require(name.startswith(prefix), f'Expected a {prefix} run name')
     root = p.audit.safe(HERE, Path('outputs')/name)
     dest = p.audit.safe(HERE, Path('reports')/name)
     require(not dest.exists(), 'Report already exists. Use verify.')
@@ -266,16 +323,23 @@ def main():
         root.mkdir(mode=0o700, parents=True, exist_ok=True)
     with p.audit.safe(root, 'scored.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if args.action == 'score':
-            state = completed(root, spec)
-        else:
-            try:
-                state = run(args, spec, root)
-            except (InterruptedError, KeyboardInterrupt, TimeoutError) as exc:
-                print('Stopped. Preserve the journal. Resume only within the remaining cumulative budget.')
-                raise SystemExit(124 if isinstance(exc, TimeoutError) else 130) from exc
-        print('Inference complete. GPU locks released. Use score with this name and digest to retry CPU scoring.')
-        finalize(root, dest, state, spec)
+        try:
+            with session(root, spec) as ceiling:
+                if args.action == 'score':
+                    state = completed(root, spec)
+                elif (root/'inference-complete.json').exists():
+                    state = completed(root, spec)
+                    require(lc.read(root/'inference-complete.json') == digest(state), 'Inference receipt mismatch')
+                    print('Resuming CPU scoring without GPU allocation.', flush=True)
+                else:
+                    assets(args.binary, args.packs, spec)
+                    state = run(args, spec, root, ceiling)
+                    publish(root/'inference-complete.json', digest(state))
+                print('Inference complete. GPU locks released. Use score to retry CPU scoring.', flush=True)
+                finalize(root, dest, state, spec)
+        except (InterruptedError, KeyboardInterrupt, TimeoutError) as exc:
+            print('Stopped. Preserve the journal. Resume only within the remaining cumulative budget.')
+            raise SystemExit(124 if isinstance(exc, TimeoutError) else 130) from exc
 
 
 if __name__ == '__main__':

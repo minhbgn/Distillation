@@ -1,4 +1,4 @@
-"""CPU scoring of three saved full-context passes."""
+"""CPU scoring of saved full-context and adaptive r10 passes."""
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -6,12 +6,14 @@ from integration.exp029.scored.protocol import SUITES, lc, p, require, sample
 from integration.exp029.scored.scoring import ordered_cases, reconcile, replay_model
 from evaluation.protocols import postquant_video_worker as w
 from evaluation.protocols.video_representative import load_videommmu_scorers
-from .protocol import ARMS
+from integration.exp029.run import publish
+from .protocol import ARMS, digest
 
 
 def score(root, spec, answers, identities):
     # Replay the same pinned tasks once per model.
-    require(set(answers) == set(ARMS), 'Expected three unpruned baselines')
+    labels = spec.get('score_sets', ARMS)
+    require(set(answers) == set(labels), 'Missing deployment answers')
     lmms = w.configure_tasks()
     require(lmms.source_check() == spec['harness']
             and lmms.environment()['packages'] == spec['device']['packages'], 'Pinned scorer environment drift')
@@ -22,7 +24,8 @@ def score(root, spec, answers, identities):
     policy = dict(max_new_tokens=spec['cap'])
     folder = root/('scoring-'+uuid4().hex)
     folder.mkdir(mode=0o700)
-    cells = {label: {} for label in ARMS}
+    plan = digest(spec)
+    cells = {label: {} for label in labels}
     for suite in SUITES:
         manifest = sample()['videos'][suite]
         names = ordered_cases(suite)
@@ -32,7 +35,15 @@ def score(root, spec, answers, identities):
                 'Rendered prompt mismatch')
         helpers = (load_videommmu_scorers(lmms.SOURCE/'lmms_eval/tasks/videommmu/utils.py')
                    if suite.startswith('videommmu') else None)
-        for label in ARMS:
+        for label in labels:
+            # Store only private, immutable checkpoints, bound to this exact answer set.
+            checkpoint = root/f'cell-{label}-{suite}.json'
+            key = digest([plan, label, suite, identities[suite], [answers[label][n] for n in names]])
+            if checkpoint.exists():
+                saved = lc.read(checkpoint)
+                require(saved['sha256'] == digest([key, saved['cell']]), 'Damaged scoring checkpoint')
+                cells[label][suite] = saved['cell']
+                continue
             print('Scoring', label, suite, len(names), flush=True)
             path = folder/f'{label}-{suite}'
             path.mkdir()
@@ -49,5 +60,6 @@ def score(root, spec, answers, identities):
             validated = lmms.validate_result(result, samples, suite, None, lmms.VIDEO_TASKS)
             cell = reconcile(suite, names, samples, validated, manifest, helpers, identities[suite])
             lc.write(path/'numeric.json', cell)
+            publish(checkpoint, dict(cell=cell, sha256=digest([key, cell])))
             cells[label][suite] = cell
     return cells

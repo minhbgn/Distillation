@@ -7,7 +7,7 @@ from integration.exp029.scored.protocol import group_windows as r5_windows, LABE
 from integration.exp029.scored.report import scores_by_case as r5_scores
 from integration.exp029.scored.scoring import ordered_cases
 from . import analysis
-from .protocol import history, plan, group_windows, LABELS, ARMS, ROUNDS
+from .protocol import history, plan, group_windows, LABELS, ARMS, R10
 
 
 def total(windows, key='model'):
@@ -29,8 +29,8 @@ def fixed(windows):
     return seconds([w for w in windows if w['fixed'] == 32])
 
 
-def scores_by_case(cells):
-    require(cells.keys() == set(ARMS), 'Missing scored deployment')
+def scores_by_case(cells, arms=ARMS):
+    require(cells.keys() == set(arms), 'Missing scored deployment')
     identities, scores = {}, {}
     for label, suites in cells.items():
         require(suites.keys() == SUITES.keys(), 'Missing scored suite')
@@ -53,7 +53,8 @@ def summary(data, spec):
     state = data['timing']
     passes, _, _, elapsed = analysis.replay(state, spec)
     groups = group_windows(passes)
-    scores = scores_by_case(data['scores'])
+    scores = scores_by_case(data['scores'], spec['score_sets'])
+    joint = spec.get('with_r10', False)
     prior = history()
     old_scores = r5_scores(prior['scores'])
     historical = [[[], []] for _ in range(4)]
@@ -66,14 +67,16 @@ def summary(data, spec):
         require({r['case'] for r in rows(groups[key])} == scores[key].keys() == population().keys()
                 and all(data['scores'][key][s]['sample'] == prior['scores']['A_B'][s]['sample'] for s in SUITES),
                 'Sample mismatch vs scored r5')
-    lines = ['# EXP-029B · Full-context Qwen3-VL-2B', '',
-             'All comparisons use fresh unpruned BF16 on the same questions and device as the candidate. '
+    title = 'EXP-029B+C · Full and adaptive r10' if joint else 'EXP-029B · Full context'
+    lines = [f'# {title} · Qwen3-VL-2B', '',
+             'The primary reference is fresh unpruned BF16 on the same questions and GPU as each candidate. '
              'Each pass covers 850 natural answers. Percentages count questions equally. '
              'Capped answers remain in the denominator. Interpret affected scores cautiously.', '',
              '| Deployment | TempCompass | VideoMME | Perception | Comprehension | Adaptation | Correct | '
              'Overall | Δ vs BF16 (pp) | Model s | BF16 / model | Wall s | Requests/h | Peak GiB | Caps |',
              '|---|' + '---:|'*14]
-    for key in ('A', 'C', 'B'):
+    order_keys = ('A', 'D', 'C', 'F', 'B', 'E') if joint else ('A', 'C', 'B')
+    for key in order_keys:
         ref = 'A'
         wins = groups[key]
         count = sum(scores[key].values())
@@ -86,6 +89,7 @@ def summary(data, spec):
                      f"{sum(r['stop']=='cap' for r in rows(wins))} |")
     lines += ['', 'A denotes the single BF16 reference. '
               'B denotes LightCompress W8A8 and C denotes optimized QAT W8A16. '
+              + ('D, E and F are their respective adaptive r10 deployments. ' if joint else '') +
               'Model ratios describe observed totals including output-length changes. '
               'Model time runs from vision and embeddings through synchronized generation. '
               'Wall time also includes overlapped media preparation, text decoding and drain. '
@@ -95,10 +99,10 @@ def summary(data, spec):
               'The 1.02× criterion applies to both GPU halves separately. Execution order reverses across devices.', '',
               '| Candidate | Order | GPU | Changed lengths | Model ratio | End-to-end ratio | Fixed-32 wall ratio | Natural criterion |',
               '|---|---|---|---:|---:|---:|---:|---|']
-    for key in ('C', 'B'):
+    for key in order_keys[1:]:
         passed = True
         for j, gpu in enumerate(GPUS):
-            order = [pair[j] for pair in ROUNDS]
+            order = [pair[j] for pair in spec['rounds']]
             control, candidate = passes[order.index('A')][j], passes[order.index(key)][j]
             changed, model, wall = compare(natural(control), natural(candidate))
             passed &= wall is not None and wall >= spec['margin']
@@ -107,7 +111,7 @@ def summary(data, spec):
         changed, model, wall = compare(groups['A'], groups[key])
         lines.append(f"| {key} | All | Both | {changed}/850 | {fmt(model)} | {fmt(wall)} | — | "
                      f"{'Meets' if passed else 'Misses'} natural criterion |")
-    lines += ['', '## Full-context suite breakdown', '',
+    lines += ['', '## Suite breakdown', '',
               '| Arm | Suite | Correct | Lost vs BF16 | Gained | Caps | Model s | Wall s | IDs | Visual slots |',
               '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|']
     for key, wins in groups.items():
@@ -120,6 +124,19 @@ def summary(data, spec):
                          f"{sum(result[n]<ref[n] for n in names)} | {sum(result[n]>ref[n] for n in names)} | "
                          f"{sum(r['stop']=='cap' for r in rows(subset))} | {total(subset):.2f} | "
                          f"{seconds(subset):.2f} | {total(subset,'steps')} | {total(subset,'visual')} |")
+    if joint:
+        lines += ['', '## Adaptive r10 retention and pruning effect', '',
+                  'The 10% setting applies at each selection. Final retention includes merged tokens. '
+                  'Selection time is already included in prefill. This secondary table compares the same precision '
+                  'with and without pruning. All full passes precede r10, so session drift can affect the comparison.',
+                  '', '| r10 | Block 2 | Block 6 | Block 15 | Selector s | Δ vs own full (pp) | Own full / r10 model |',
+                  '|---|---:|---:|---:|---:|---:|---:|']
+        for key, base in R10.items():
+            wins = groups[key]
+            kept = [sum(r['retained'][i] for r in rows(wins))/total(wins, 'visual') for i in range(3)]
+            delta = 100*(sum(scores[key].values())-sum(scores[base].values()))/850
+            lines.append(f"| {LABELS[key]} | {kept[0]:.4%} | {kept[1]:.4%} | {kept[2]:.4%} | "
+                         f"{total(wins,'selector'):.2f} | {delta:+.2f} | {total(groups[base])/total(wins):.4f}× |")
     lines += ['', '## Earlier EXP-029 r5 results relative to fresh full BF16', '',
               'Separate sessions. Estimated r5 model seconds sum vision, staging, prefill including selection, '
               'and decode. These ratios cannot establish a matched pruning speedup.', '',
@@ -134,7 +151,7 @@ def summary(data, spec):
                      f"{100*(count-sum(scores[ref].values()))/850:+.2f} | {retained:.4%} | "
                      f"≈{total(groups[ref])/estimate:.3f}× |")
     lines += ['', f"Full retention throughout EXP-029B. Supervised {elapsed/3600:.3f} h per GPU across "
-              f"{len(state['attempts'])} launches. Plan `{state['reviewed']}`. All three rounds completed.", '']
+              f"{len(state['attempts'])} launches. Plan `{state['reviewed']}`. All {len(passes)} rounds completed.", '']
     return '\n'.join(lines)
 
 
@@ -146,7 +163,7 @@ def verify(folder, spec=None):
     data = lc.read(folder/'result.json')
     if spec is None:
         saved = data['timing']['spec']
-        spec = plan(saved['seconds_per_gpu']//3600)
+        spec = plan(saved['seconds_per_gpu']//3600, saved['with_r10'])
     text = summary(data, spec)
     require((folder/'summary.md').read_text() == text, 'Scored summary drift')
     return text

@@ -1,14 +1,25 @@
 #!/usr/bin/env bash
-# Operator entry point for the three full-context evaluations. One BF16 pass.
+# Shared operator entry point. The combined plan always includes the three full controls.
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 umask 077
 unset PYTHONPATH PYTHONHOME
 export PYTHONNOUSERSITE=1 HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1
+module=integration.exp029b.run
+if [[ ${1:-} == --with-r10 ]]; then
+    shift
+    name=exp029bc_full_r10_850_01
+    digest=2472140c05d1093529d76b5d384dc03673cff2a1152c8560df9c5597619d89f7
+    mode=(--hours 24 --with-r10)
+else
+    name=exp029b_three_850_01
+    digest=832b3f2b5302f11f9c4f9f686fe39f01994c521243940e8a4d395b5e9684f00c
+    mode=(--hours 18)
+fi
 action=${1:-plan}
 case "$action" in
     plan|run|score|verify) ;;
-    *) echo 'Usage: bash integration/exp029b/run_three.sh [plan|run|score|verify]' >&2; exit 2 ;;
+    *) echo 'Usage: bash integration/exp029b/run_three.sh [--with-r10] [plan|run|score|verify]' >&2; exit 2 ;;
 esac
 if (( $# > 1 )); then
     echo 'Expected one action only.' >&2
@@ -17,10 +28,6 @@ fi
 if [[ -z ${PY:-} ]]; then
     read -r -p 'Absolute isolated Q2 Python path > ' PY
 fi
-module=integration.exp029b.run
-name=exp029b_three_850_01
-digest=efc218f69ae55fe3ed2ad82aa250fe9b3946a7f0c0e8b36566e50c522446cdcd
-mode=(--hours 18)
 journal=(--name "$name" --digest "$digest")
 if [[ "$action" == verify ]]; then
     exec "${PY:?}" -B -m "$module" verify "integration/exp029b/reports/$name"

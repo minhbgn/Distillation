@@ -1,4 +1,4 @@
-"""EXP-029B full context, anchored to the frozen EXP-029 scored workload."""
+"""EXP-029B full context and optional EXP-029C adaptive r10, anchored to the frozen EXP-029 scored workload."""
 from pathlib import Path
 from functools import cache
 
@@ -26,29 +26,43 @@ def inputs():
             for w in pair if w['fixed'] is None for r in w['rows']}
 
 
-# Each question stays on one device through all three passes, in opposite model orders.
+# Each question stays on one device through all selected passes, in opposite model orders.
 ROUNDS = ('AC', 'BB', 'CA')
 ARMS = ('A', 'B', 'C')
+R10 = {'D': 'A', 'E': 'B', 'F': 'C'}
+ALL_ROUNDS = ROUNDS + ('DF', 'EE', 'FD')
+ALL_ARMS = ARMS + tuple(R10)
 LABELS = dict(A='BF16 SFT', B='LightCompress W8A8', C='QAT W8A16')
+LABELS.update({key: LABELS[base]+' r10' for key, base in R10.items()})
+RATIO = .10
 
 
-def plan(hours):
+def plan(hours, with_r10=False):
     require(type(hours) is int and 1 <= hours <= 24, 'Choose a cumulative limit of 1–24 hours per GPU')
     prior = previous.plan()
     require(history()['timing']['spec'] == prior and inputs().keys() == population().keys(),
             'Previous workload changed')
     require(len(schedule(0)) == len(schedule(1)) == 48, 'Unequal window counts')
     base = {k: v for k, v in prior.items() if k not in ('selector', 'design', 'original')}
-    return dict(base, contract='exp029b_three_dense_v1', sources=sources(), scored_r5=R5_SHA,
-                rounds=list(ROUNDS), score_sets=list(ARMS), half_by_gpu={'2': 0, '4': 1},
-                r5_plan=digest(prior), seconds_per_gpu=hours*3600, method='baseline', retention=1.,
+    base.update(method='baseline', retention=1.)
+    if with_r10:
+        base.update(methods={'full': dict(method='baseline', retention=1.),
+                             'r10': dict(prior['selector'], retention=RATIO)},
+                    r10_backends=R10, budget_seconds=hours*3600)
+        del base['method'], base['retention']
+    return dict(base, contract='exp029bc_full_r10_v1' if with_r10 else 'exp029b_three_dense_v1',
+                with_r10=with_r10, sources=sources(), scored_r5=R5_SHA,
+                rounds=list(ALL_ROUNDS if with_r10 else ROUNDS),
+                score_sets=list(ALL_ARMS if with_r10 else ARMS), half_by_gpu={'2': 0, '4': 1},
+                r5_plan=digest(prior), seconds_per_gpu=hours*3600,
                 model_clock='video_trial_runtime.generate/model_seconds',
                 wall_clock='synchronized_window_through_decoded_text_and_drain')
 
 
 def group_windows(passes):
-    return {arm: [w for j in range(2) for i, pair in enumerate(ROUNDS) if pair[j] == arm
-                  for w in passes[i][j] if w['fixed'] is None] for arm in ARMS}
+    arms = ALL_ARMS if len(passes) == len(ALL_ROUNDS) else ARMS
+    return {arm: [w for j in range(2) for i, pair in enumerate(ALL_ROUNDS[:len(passes)]) if pair[j] == arm
+                  for w in passes[i][j] if w['fixed'] is None] for arm in arms}
 
 
 def private_record(window, predictions, reviewed, number, gpu, index):
@@ -62,7 +76,7 @@ def private_record(window, predictions, reviewed, number, gpu, index):
                 and isinstance(ids, list) and all(type(t) is int and t >= 0 for t in ids)
                 and len(ids) == row['steps'] and digest(ids) == row['output']
                 and previous.adapter.stop_reason(ids, None) == row['stop'], 'Prediction / timing mismatch')
-    data = dict(reviewed=reviewed, gpu=gpu, arm=ROUNDS[number][GPUS.index(gpu)], round=number,
+    data = dict(reviewed=reviewed, gpu=gpu, arm=ALL_ROUNDS[number][GPUS.index(gpu)], round=number,
                 index=index, window=digest(window), predictions=predictions)
     return dict(data=data, sha256=digest(data))
 
@@ -70,7 +84,7 @@ def private_record(window, predictions, reviewed, number, gpu, index):
 def collect(root, state, *, complete):
     """Follow only journaled windows, including the original launch after a resume."""
     identities = {}
-    answers = {label: {} for label in ARMS}
+    answers = {label: {} for label in state['spec']['score_sets']}
     for seq, attempt in enumerate(state['attempts']):
         number = attempt['round']
         if attempt['pairs']:
@@ -89,7 +103,7 @@ def collect(root, state, *, complete):
                 preds = item['data']['predictions']
                 expected = private_record(window, preds, state['reviewed'], number, gpu, i)
                 require(digest(item) == digest(expected), 'Damaged or misplaced private predictions')
-                group = answers[ROUNDS[number][j]]
+                group = answers[ALL_ROUNDS[number][j]]
                 for pred in preds:
                     require(pred['case'] not in group, 'Duplicate prediction')
                     group[pred['case']] = pred
