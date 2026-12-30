@@ -3,6 +3,22 @@
 **Created:** 2026-08-14 (Week 1)
 **Last updated:** 2026-12-30 (Asia/Singapore)
 
+**30 December · EXP-029B revised to three unpruned evaluations.** [Launch and validation](../integration/exp029b/README.md). One fresh BF16 SFT pass supplies both comparisons. The historical model checkpoint is unchanged but video execution changed.
+
+- [x] Prepare one pass each for BF16, optimized QAT W8A16 and LightCompress W8A8. Each GPU handles the same 425 questions across models. Measure continuous model time and wall time, then score the 2,550 natural answers. Local preview, 32 CPU tests and synthetic bundle verification passed.
+- [ ] Review source synchronization, data use and the proposed 18-hour cumulative limit per GPU before manual execution. Verify the returned report. Keep cross-session r5 model ratios labeled as estimates.
+
+**30 December · EXP-029 scored r5 review complete.** [Results table](../experiments/log.md#exp-029-v2-scored-results) · [Scored report](../integration/exp029/reports/exp029_r5_scored_850_01/summary.md).
+
+- [x] Verified the returned numeric bundle locally. Both matched pruned BF16 controls and LightCompress W8A8 scored 418/850 (49.18%). QAT W8A16 scored 417/850 (49.06%). Output lengths differed, so both aggregate speedups remain withheld.
+- [ ] Discuss the 4.00 percentage point gap between QAT r5 and historical EXP-019 adaptive r10. The pipeline changed and the matched degradation threshold remains open.
+
+**30 December · EXP-030 video preparation and EXP-029 in progress.** The operator reports that scored EXP-029 is running normally. Keep the server checkout and resources unchanged through scoring. Review the returned bundle before drawing any r5 accuracy conclusion.
+
+- [x] Implement [EXP-030 paired CPU preparation](../integration/exp030/README.md) in the parent. Compare the original one-ahead schedule with two independent preparation workers per consumer, then share the prepared input within a pair. Replay 3,400 historical timings and test the CPU pilot and verifier locally. No answer generation or live speed claim.
+- [ ] After EXP-029 completes and separate review, synchronization and data/CPU authorization, evaluate the 78-question pilot in both orders. Check every processor digest, time, host memory and CPU work. Review any candidate before a scored deployment comparison. Report cycle time separately from single-deployment pruning gains.
+- [ ] For discussion pending supervisor feedback, prioritize the [EXP-026 two-case timing pilot](exp026_028_quantized_inference.md#exp-026) among the deferred options. Preserve the original Qwen2B full-retention comparison and score all natural answers. Reassess before a larger run. No additional GPU study, retention sweep or training approved.
+
 **30 December · EXP-029 scored rerun ready for local review.** [v2 handoff and commands](../integration/exp029/scored/README.md). The user selected the original three deployments at adaptive r5. Keep full and r10 as historical context. Do not launch a retention sweep.
 
 - [x] Add joint timing and accuracy reporting for BF16, LightCompress W8A8 and QAT W8A16. Preserve both BF16 pairings. Save natural predictions privately for CPU-only scoring retries. Keep fixed probes separate. Updated the project-wide [accuracy convention](../CODEX.md#working-conventions).

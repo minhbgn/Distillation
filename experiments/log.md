@@ -1882,3 +1882,38 @@ Both aggregate natural ratios withheld for 1 and 8 changed lengths respectively.
 [Manual handoff](../integration/exp029/scored/README.md). Working tree based on parent `5565f67`, GRACE `86aa7a2` and LLMC `61c9cca`. The operator chose to repeat the original three-arm adaptive r5 comparison. Keep both controls, GPU swap, 850 questions per candidate, 384 windows, seed 42, B+C2+D, natural greedy EOS or 256 IDs and the 12-hour cumulative ceiling per GPU. Save text and IDs privately for 3,400 natural answers, exclude 16 fixed probes, then score offline with the pinned lmms-eval harness after releasing the GPUs. Return per-question correctness and paired accuracy with the timing report. The historical full and r10 QAT scores provide context only.
 
 The first local preview exposed a missing schedule import, corrected to use the original contract. The scored plan preview and v1 bundle replay passed. All 24 EXP-029 CPU tests passed, including simulated coverage of 20 scoring cells, corrupted answer rejection, interrupted windows and scoring retry without GPU work. The local checks used synthetic predictions and a mock harness. No live scoring, GPU rerun or synchronization. The new plan digest is `7ad3eb5eb7ab34c903b9f31310ced452983d8ae42e9882a044c1b1f33a477e22`.
+
+### EXP-030 · Local replay and paired CPU preparation pilot · 30 December 2026
+
+[Implementation, assumptions and manual handoff](../integration/exp030/README.md). Parent working tree based on `7dde72d`, GRACE `86aa7a2`, LLMC `61c9cca`. Original timing-only EXP-029 trace SHA-256 `43912cefc5f1d4020416429ccd8011feadb3e5c1c2643b261e496a7f4fa8d3fd`. The operator reports that scored EXP-029 is ongoing. Its data and code were untouched.
+
+Replayed 3,400 historical natural requests in 184 synchronized pairs excluding the 16 fixed probes. Visible wait was 58.76% of summed worker seconds. The slower worker per window summed to 23,423.32 s versus 23,422.70 s reconstructed from CPU and consumer durations. With unchanged preparation costs the two-lane model gives 1.194× independently and 1.191× with lockstep sharing. With 25% higher per-item preparation costs these fall to 1.035× and 1.032×. These estimates exclude job overhead and carry no evidence of measured hardware speedup or a pruning effect.
+
+The CPU pilot preserves the five suite boundaries on 78 round-two questions, seed 42, B+C2+D inputs, 2 fps, adaptive 576 cap and r5 metadata. Real producers will be checked against original tensor hashes, with two simulated consumers paced by recorded LightCompress and GRACE service times. Nine EXP-030 and 24 EXP-029 CPU tests passed locally including the synthetic handoff. Preview digest `fc6fab2c3d4ce783f6ca6d92fa81ee1dd7ada6b49de172346910db9f976dff8e`. No private inputs, remote execution, GPU measurements, scoring or synchronization. Accuracy is inapplicable because this stage generates no model answers.
+
+### EXP-029 v2 scored results
+
+**30 December 2026 · Qwen3-VL-2B with adaptive SparseVLM r5.** [Scored report](../integration/exp029/reports/exp029_r5_scored_850_01/summary.md) · [Protocol and scoring](../integration/exp029/scored/README.md). Run at parent `7dde72d`, GRACE `86aa7a2`, LLMC `61c9cca`. The local verifier passed for the numeric bundle returned in `a18b10d`. Private answers remained on the asset machine.
+
+| Model | TempCompass | VideoMME | Perception | Comprehension | Adaptation | Overall | Δ vs paired BF16 (pp) | Requests/h | Peak GiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| BF16 pruned (W8A8 control) | 53.00 | 48 | **38** | 20 | 46† | **49.18** | — | 259.95 | 8.159 |
+| LightCompress W8A8 | **53.50** | 47 | 26 | **22** | **52†** | **49.18** | 0.00 | 261.34 | 6.849 |
+| BF16 pruned (QAT control) | 53.00 | 48 | **38** | 20 | 46† | **49.18** | — | 261.04 | 8.159 |
+| QAT W8A16 | 53.17 | **53** | **38** | 16† | 36† | 49.06 | −0.12 | 261.02 | 6.888 |
+
+Accuracy is a percentage over 600, 100, 50, 50 and 50 questions respectively. Both same-device BF16 controls agreed on all 850 correctness flags and scored 418/850. W8A8 lost 23 and gained 23 against its control. QAT lost 58 and gained 57, scoring 417/850. † includes answers that hit the 256-token cap. Counts in row order were 2, 1, 2 and 5.
+
+Output lengths differed from paired BF16 on one W8A8 and eight QAT questions, so both aggregate speedups are withheld. Peak allocated memory fell by 1.310 and 1.271 GiB respectively. QAT r5 scored 4.00 percentage points below historical EXP-019 adaptive r10. Pipeline and packed execution changed, so this gap cannot isolate the effect of retention.
+
+### EXP-029B · Local preparation of unpruned baselines · 30 December 2026
+
+[Protocol and operator handoff](../integration/exp029b/README.md). Parent worktree based on `a18b10d`, GRACE `86aa7a2`, LLMC `61c9cca`. The requested follow-up evaluates optimized CE-QAT W8A16 and retained Q2-D LightCompress W8A8 against fresh same-device BF16 SFT. Preserve both BF16 pairings, B+C2+D, 850 questions per pass, batch one, 2 fps, adaptive 576 cap, 512-position chunks, seed 42 and greedy EOS or 256 IDs. Retain every visual position. Measure continuous GRACE model time and complete wall time. Score 3,400 natural answers offline with the pinned EXP-029 scorers. Exclude 16 fixed-32 probes and all warmups.
+
+The 24-hour-per-GPU proposal has preview digest `62a0c42a878566dc031db7e413ef1d677d458fe0fd429fb7e6e51c8902d627cc`. Historical full request totals suggest approximately 17.2 hours per GPU before overhead. No time allocation or GPU run is implied. All 30 local CPU tests passed after correcting a synthetic corruption test to alter an answer while preserving the journal structure. The tests use mock predictions and devices. No real accuracy, timing or memory result yet.
+
+### EXP-029B · Revised three-model schedule · 30 December 2026
+
+[Operator handoff](../integration/exp029b/README.md). Supersedes the unexecuted four-round proposal above. The user selected exactly one full-context evaluation each for BF16 SFT, optimized W8A16 and LightCompress W8A8 under the current video pipeline. GPU 2 uses BF16 → W8A8 → W8A16 and GPU 4 reverses the order on the other 425 questions. Each question stays on one device. Use the prior model, input and scoring settings. Score 2,550 natural answers across 15 cells, excluding 12 fixed probes and warmups. Both speed and accuracy use the new BF16 pass.
+
+The proposed 18-hour cumulative limit per GPU yields plan digest `efc218f69ae55fe3ed2ad82aa250fe9b3946a7f0c0e8b36566e50c522446cdcd`. Local CPU preview, all 32 tests and synthetic report verification passed. The wrapper arguments were checked locally. No synchronization, GPU inference, real scoring or benchmark result.
