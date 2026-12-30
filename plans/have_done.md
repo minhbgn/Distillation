@@ -734,3 +734,11 @@ The [parent workflow](../integration/exp025v/MANUAL.md) compares identical RTN e
 ### TASK-058 · 30 December · Implement the 850-question EXP-029 runner
 
 [Manual handoff](../integration/exp029/README.md). Each candidate gets a fresh same-GPU BF16 comparison on two balanced 425-question halves. Paired windows resume within a 12-hour cumulative ceiling per GPU. Local CPU checks passed. No EXP-029 measurements yet.
+
+### TASK-059 · 30 December · Review the returned EXP-029 comparison
+
+[Two-page brief](../integration/exp029/brief_20261230.pdf) · [Analysis](../integration/exp029/review_20261230.md). Verified 3,416 timed requests. Quantization saved 1.27–1.31 GiB at r5 without establishing the 2% throughput gain. Separated historical full-versus-r10 accuracy from the unscored r5 run and identified the matched comparison needed to test pruning exposure during QAT.
+
+### TASK-060 · 30 December · Prepare EXP-029 to score the timed r5 answers
+
+[Scored runner and recovery commands](../integration/exp029/scored/README.md). The operator selected the original three deployments. Added private prediction checkpoints, a separate CPU scorer and numeric speed and accuracy reports. Updated the project guide to require accuracy for new benchmark experiments. Local CPU checks passed. Server execution and live scores remain pending.

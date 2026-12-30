@@ -1,5 +1,7 @@
 # EXP-029 · Matched adaptive r5 on GPUs 2 and 4
 
+**For the scored rerun, use the [v2 speed and accuracy handoff](scored/README.md).** The commands below describe the frozen timing-only experiment.
+
 [Study design](../../plans/exp029_matched_r5.md) · [Runner](run.py) · [Offline checks and report](analysis.py)
 
 One foreground invocation measures all three deployments. Each candidate sees the same 850 EXP-019 questions once, paired with a fresh BF16 control on its own device. Two fixed-32 probes follow each pass. The ten earlier EXP-022/Q2 cases serve as untimed input checks. The runner performs no scoring, training, calibration or tuning.
