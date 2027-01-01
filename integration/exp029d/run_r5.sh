@@ -14,7 +14,7 @@ if [[ -z ${PY:-} ]]; then
     read -r -p 'Absolute isolated Q2 Python path > ' PY
 fi
 name=exp029d_r5_850_01
-digest=fb637a245f5e8f1cc1240c43bd106bf50dc30b51757983f29dbbc80fac68da49
+digest=022133edf947f4e3d0dea05d78c620f00d7110a8d609dd11794d9c75bff99576
 run=("${PY:?}" -B -m integration.exp029d.run)
 mode=(--retention 0.05)
 journal=(--name "$name" --digest "$digest")
