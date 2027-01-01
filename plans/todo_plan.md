@@ -1,13 +1,30 @@
 # FYP To-Do Plan
 
 **Created:** 2026-08-14 (Week 1)
-**Last updated:** 2026-12-30 (Asia/Singapore)
+**Last updated:** 2027-01-01 (Asia/Singapore)
+
+**1 January · EXP-029D overnight r5 rerun prepared.** [Comparison contract and manual handoff](../integration/exp029d/README.md). The user accepts a separate session and a 6–7 hour budget to match the EXP-029C runtime at r5.
+
+- [x] Added explicit per-stage retention, the same C schedule, shared DeepStack release behavior, paired BF16 probes on TempCompass 0 and comprehension 224, runtime breakdowns, both clocks and scored reporting. Passed 53 local CPU tests, preview and launcher checks. Added the future comparison rule to [AGENTS.md](../AGENTS.md).
+- [ ] After approved synchronization and operator resource checks, run the three pruned deployments on GPUs 2 and 4 within seven cumulative hours. The C rounds alone took about 6 h 50 min. Preserve checkpoints if time runs out.
+- [ ] Verify all 2,550 natural answers, 15 score cells and paired probes. Compare accuracy, model and wall time, retention, peak memory and KV against C. Review any differences from the old r5 outputs before publication.
+
+**1 January · EXP-029B+C results reviewed.** [Analysis and replay](../integration/exp029b/review/README.md) · [Six-pass report](../integration/exp029b/reports/exp029bc_full_r10_850_01/summary.md). Closes the combined evaluation and the r5 threshold review below.
+
+- [x] Verified both scored bundles locally. All 5,100 B+C predictions and 30 score cells are accounted for. Full → r10 → earlier r5 correct counts were 475 → 448 → 418 for BF16, 466 → 451 → 417 for QAT W8A16 and 466 → 436 → 418 for W8A8. Only r5 clearly exceeded the proposed two-point loss versus each own full control across all three deployments.
+- [x] Reviewed the apparent r10 advantage over r5. Extra selection cost offsets much of the r5 decoder saving. Preparation wait and vision dominate the remaining cross-session difference. Keep BF16 r10 as the uniform pruned speed reference and QAT r10 as the sequential research control. No matched aggregate throughput claim.
+- [ ] Discuss the quality floor, memory constraint and next priority with the supervisor. A post-hoc short-full / long-r10 split recovers 27 BF16 and 20 QAT answers versus uniform r10, but perfectly separates suites here. Consider an untouched-video length test before training, or the conditional EXP-031 pilot if W4 is the priority. No new execution or training approved.
+
+**30 December · EXP-031 quantization threshold proposed.** [Design and decision rules](exp031_quantization_threshold.md). Keep EXP-029B+C first and unchanged.
+
+- [x] Design the same-source BF16, PTQ W8A16 and PTQ W4A16 comparison at full context and adaptive r10. Separate the extra pruning loss at W4 from the loss already present at full context.
+- [ ] Review EXP-029B+C, the proposed two-point tolerance, deployment constraints and ten-question pilot budget before implementation. Require a measured speed or capacity benefit before scaling. W2, the frozen QAT W4 comparison and joint training remain conditional. No new execution approved.
 
 **30 December · EXP-029B + C combined evaluation.** [Launch and validation](../integration/exp029b/README.md). This supersedes the standalone launch below for the six-way comparison. Keep the completed EXP-029 r5 evidence separate.
 
 - [x] Prepare a single resumable 24-hour run covering BF16, optimized QAT W8A16 and retained LightCompress SmoothQuant W8A8 at full context and adaptive r10. Report model speed and accuracy differences against fresh BF16 and the pruning effect within each precision. Local checks passed for 46 CPU tests, both previews and both synthetic reports.
 - [ ] Review and synchronize after approval. Keep B+C2+D fixed across all six passes. If a new video scheduler is intended for these measurements, review the EXP-030 CPU pilot and validate any change before launching. Avoid running the pilot concurrently.
-- [ ] After resource and data approval, run the combined launcher once on GPUs 2 and 4. Verify 5,100 natural predictions, 30 score cells and the returned numeric bundle. Review length changes, actual retention, accuracy loss and speed before drawing conclusions about quantization.
+- [x] Combined run returned at `04e8c29`. Verified 5,100 natural predictions, 30 score cells and the numeric bundle. Reviewed length changes, actual retention, accuracy loss and speed on 1 January.
 
 **30 December · EXP-029B revised to three unpruned evaluations.** [Launch and validation](../integration/exp029b/README.md). One fresh BF16 SFT pass supplies both comparisons. The historical model checkpoint is unchanged but video execution changed.
 
