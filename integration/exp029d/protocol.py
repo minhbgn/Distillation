@@ -10,7 +10,7 @@ from integration.exp029b.protocol import ARMS, ROUNDS
 HERE = Path(__file__).resolve().parent
 REFERENCE = bc.HERE/'reports/exp029bc_full_r10_850_01/result.json'
 REFERENCE_SHA = 'b4a56ab87b2c88ff39cf70a8309e10952eb4557c785842a9967d9b5726b5a8ef'
-HOURS = 7
+HOURS = 10
 CHECKS = ('tempcompass-0', 'videommmu_comprehension-224')
 
 
